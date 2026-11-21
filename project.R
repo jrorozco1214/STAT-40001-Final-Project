@@ -25,7 +25,7 @@
 #)
 
 # load and measure data ####
-df = read.csv("C:\\Users\\jerem\\Documents\\Github\\STAT-40001-Final-Project\\icustays.csv")
+df = read.csv("C:\\Users\\jerem\\Desktop\\icustays (1).csv")
 
 mean(df$los, na.rm=T)
 
@@ -120,7 +120,7 @@ table(floor(df$los[df$los <= 30]))
 hist(floor(df$los[df$los <= 30]), breaks=c(0:30))
 
 # Load patient data ####
-patients = read.csv("C:\\Users\\jerem\\Documents\\Github\\STAT-40001-Final-Project\\patients.csv")
+patients = read.csv("C:\\Users\\jerem\\Desktop\\patients.csv")
 
 # head(patients)
 colnames(patients)
@@ -236,7 +236,7 @@ determineRanges = function(dataset, x) {
 }
 
 
-typeof(genderGreater30$survival_group)
+#typeof(genderGreater30$survival_group)
 
 #all the patients that survied Greater30 days
 genderGreater30 = determineRanges(idGenderDodDaysSurvivedSurviaGroup, 0)
@@ -250,7 +250,7 @@ head(genderGreater90)
 genderGreater365 = determineRanges(idGenderDodDaysSurvivedSurviaGroup, 2)
 
 #reading in the drugs
-d_items = read.csv("C:\\Users\\jerem\\Documents\\Github\\STAT-40001-Final-Project\\d_items.csv")
+d_items = read.csv("C:\\Users\\jerem\\Desktop\\d_items.csv")
 head(d_items)
 
 #have to verify stay id to to get item id and mark the item that was used
@@ -272,49 +272,67 @@ drugNStayIdsGreater30 = matrix(
   data = 0,
   nrow = length(drugIds),
   ncol = length(stayIds),
-  dimnames = list(item_id = itemIds, stayIds)
+  dimnames = list(item_id = drugIds, stayIds)
 )
 
 
-head(drugNStayIdsGreater30)
+
 
 #reading in ingredientsevents
 library(data.table)
-ingredientEvents = fread("C:\\Users\\jerem\\Downloads\\ingredientevents.csv\\ingredientevents.csv", select = c("subject_id", "stay_id", "itemid")) 
+ingredientEvents = fread("C:\\Users\\jerem\\Desktop\\ingredientevents.csv", select = c("subject_id", "stay_id", "itemid")) 
 
-head(ingredientEvents$subject_id)
+head(ingredientEvents)
+
+#table(ingredientEvents)
+
+allItems = table(ingredientEvents$itemid)
+
+result = sort(table(ingredientEvents$itemid), decreasing = TRUE) 
+
+View(as.data.frame(result))
+sort(allItems, decreasing = TRUE) #here is where i found the top 5 ingredients that were given out at the hospital
 
 
-for(i in 1:nrow(ingredientEvents)){
+ingredIds = c(220490, 220363, 220364, 220454, 220395)
+
+genderGreater30[ingredIds |> as.character()] <- 0
+
+head(genderGreater30)
+
+#this is only thing that I used AI for
+for (id in unique(ingredIds)) {
+  genderGreater30[[as.character(id)]] <- 0
   
-  currentStay_id = as.character(ingredientEvents$stay_id[i])
-  currentItemId = as.character(ingredientEvents$itemid[i])
-  
-  if(currentItemId %in% rownames(drugNStayIdsGreater30) && currentStay_id %in% colnames(drugNStayIdsGreater30)) {
-    
-    drugNStayIdsGreater30[currentItemId,currentStay_id] = 1
-  }
+  genderGreater30[[as.character(id)]][
+    genderGreater30$stay_id %in% ingredientEvents$stay_id[
+      ingredientEvents$itemid == id
+    ]
+  ] <- 1
 }
 
-head(drugNStayIdsGreater30)
-dim(ingredientEvents)
+head(genderGreater30)
 
-validRows = ingredientEvents$itemid %in% rownames(drugNStayIdsGreater30) &
-  ingredientEvents$stay_id %in% colnames(drugNStayIdsGreater30)
 
-validItems = as.character(ingredientEvents$itemid[validRows])
-validStays = as.character(ingredientEvents$stay_id[validRows])
 
-drugNStayIdsGreater30[cbind(
-  match(validItems, rownames(drugNStayIdsGreater30)),
-  match(validStays, colnames(drugNStayIdsGreater30))
-)] = 1
+#head(drugNStayIdsGreater30)
+#dim(ingredientEvents)
 
-head(drugNStayIdsGreater30)
+#validRows = ingredientEvents$itemid %in% rownames(drugNStayIdsGreater30) &
+  #ingredientEvents$stay_id %in% colnames(drugNStayIdsGreater30)
 
-sum(drugNStayIdsGreater30 == 1, na.rm = TRUE)
+#validItems = as.character(ingredientEvents$itemid[validRows])
+#validStays = as.character(ingredientEvents$stay_id[validRows])
 
-table(drugNStayIdsGreater30$item_id, drugNStayIdsGreater30$[,1])
+#drugNStayIdsGreater30[cbind(
+  #match(validItems, rownames(drugNStayIdsGreater30)),
+  #match(validStays, colnames(drugNStayIdsGreater30))
+#)] = 1
+
+#head(drugNStayIdsGreater30)
+
+#sum(drugNStayIdsGreater30 == 1, na.rm = TRUE)
+
 
 
 get_survival_rates = function (g) {
