@@ -210,12 +210,14 @@ sum(is.na(first$days_survived))
 
 head(first)
 
-idGenderDodDaysSurvivedSurviaGroup = subset(first, select = c(subject_id, stay_id, gender, dod, days_survived, survival_group))
+#this is creating the table based on first
+idGenderDodDaysSurvivedSurviaGroup = subset(first, select = c(subject_id, stay_id, gender, anchor_age, dod, days_survived, survival_group))
 
 head(idGenderDodDaysSurvivedSurviaGroup)
 
 idGenderDodDaysSurvivedSurviaGroup$survival_group = as.character(idGenderDodDaysSurvivedSurviaGroup$survival_group)
 
+#this is a function for each of the cases the x == specificies which one to do 
 determineRanges = function(dataset, x) {
   filterData = NULL
   if(x == 0) {
@@ -293,14 +295,13 @@ result = sort(table(ingredientEvents$itemid), decreasing = TRUE)
 View(as.data.frame(result))
 sort(allItems, decreasing = TRUE) #here is where i found the top 5 ingredients that were given out at the hospital
 
-
+#add the item_ids and making them all 0
 ingredIds = c(220490, 220363, 220364, 220454, 220395)
-
 genderGreater30[ingredIds |> as.character()] <- 0
 
 head(genderGreater30)
 
-#this is only thing that I used AI for
+#this is only thing that I used AI for as this checks if the item id in the greater30 and stay id are in the ingredientevents to and assign 0 or 1 if their is a match
 for (id in unique(ingredIds)) {
   genderGreater30[[as.character(id)]] <- 0
   
@@ -313,26 +314,33 @@ for (id in unique(ingredIds)) {
 
 head(genderGreater30)
 
+#adding a column of pt survived to have all ones
+genderGreater30["PT_survived"] <- 1
+head(genderGreater30)
 
+#changing the column names to match with the item id
+colnames(genderGreater30)[colnames(genderGreater30) == "220490"] <- "water"
+colnames(genderGreater30)[colnames(genderGreater30) == "220363"] <- "calcium"
+colnames(genderGreater30)[colnames(genderGreater30) == "220364"] <- "carbohydrates"
+colnames(genderGreater30)[colnames(genderGreater30) == "220454"] <- "protein"
+colnames(genderGreater30)[colnames(genderGreater30) == "220395"] <- "glucose"
 
-#head(drugNStayIdsGreater30)
-#dim(ingredientEvents)
+head(genderGreater30)
 
-#validRows = ingredientEvents$itemid %in% rownames(drugNStayIdsGreater30) &
-  #ingredientEvents$stay_id %in% colnames(drugNStayIdsGreater30)
+copyOfGreater30 = genderGreater30
 
-#validItems = as.character(ingredientEvents$itemid[validRows])
-#validStays = as.character(ingredientEvents$stay_id[validRows])
+copyOfGreater30$days_survived[is.na(copyOfGreater30$days_survived)] <- 30
 
-#drugNStayIdsGreater30[cbind(
-  #match(validItems, rownames(drugNStayIdsGreater30)),
-  #match(validStays, colnames(drugNStayIdsGreater30))
-#)] = 1
+copyOfGreater30
 
-#head(drugNStayIdsGreater30)
+head(first)
 
-#sum(drugNStayIdsGreater30 == 1, na.rm = TRUE)
-
+#finally logistic
+greater30Model = glm(PT_survived~gender+anchor_age+water+calcium+carbohydrates+protein+glucose,data = genderGreater30, family = "binomial")
+greater30Model
+summary(greater30Model)
+greater30Model = glm(PT_survived~gender+anchor_age,data = genderGreater30, family = "binomial")
+summary(greater30Model)
 
 
 get_survival_rates = function (g) {
