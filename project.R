@@ -210,6 +210,11 @@ sum(is.na(first$days_survived))
 
 head(first)
 
+first
+
+
+#------------------JEREMY CODE--------------------
+
 #this is creating the table based on first
 idGenderDodDaysSurvivedSurviaGroup = subset(first, select = c(subject_id, stay_id, gender, anchor_age, dod, days_survived, survival_group))
 
@@ -217,67 +222,7 @@ head(idGenderDodDaysSurvivedSurviaGroup)
 
 idGenderDodDaysSurvivedSurviaGroup$survival_group = as.character(idGenderDodDaysSurvivedSurviaGroup$survival_group)
 
-#this is a function for each of the cases the x == specificies which one to do 
-determineRanges = function(dataset, x) {
-  filterData = NULL
-  if(x == 0) {
-    
-    filterData = subset(dataset, dataset$days_survived >= 30 | survival_group == "<90" | survival_group == "<365" | 
-                            survival_group == ">=365")
-  }else if(x == 1){
-    
-    filterData = subset(dataset, dataset$days_survived >= 90 | survival_group == "<365" | 
-                            survival_group == ">=365")
-  } else {
-    
-    filterData = subset(dataset, dataset$days_survived >= 365 |  
-                            survival_group == ">=365")
-  }
-  
-  return(filterData)
-}
-
-
-#typeof(genderGreater30$survival_group)
-
-#all the patients that survied Greater30 days
-genderGreater30 = determineRanges(idGenderDodDaysSurvivedSurviaGroup, 0)
-head(genderGreater30)
-
-#all the patients that survived Greater then 60 days
-genderGreater90 = determineRanges(idGenderDodDaysSurvivedSurviaGroup, 1)
-
-head(genderGreater90)
-#all the patients that survived Greater then 365 days
-genderGreater365 = determineRanges(idGenderDodDaysSurvivedSurviaGroup, 2)
-
-#reading in the drugs
-d_items = read.csv("C:\\Users\\jerem\\Desktop\\d_items.csv")
-head(d_items)
-
-#have to verify stay id to to get item id and mark the item that was used
-#reading in the drugs
-typeof(d_items$linksto)
-medications = subset(d_items, linksto == "inputevents", select = c(itemid, label, linksto))
-head(medications)
-
-
-head(genderGreater30)
-
-drugIds = d_items$itemid
-head(drugIds)
-stayIds = genderGreater30$stay_id
-
-#created a table to to tick off what specific drugs each patient is taking
-drugNStayIdsGreater30 = matrix(
-  
-  data = 0,
-  nrow = length(drugIds),
-  ncol = length(stayIds),
-  dimnames = list(item_id = drugIds, stayIds)
-)
-
-
+idGenderDodDaysSurvivedSurviaGroup$days_survived
 
 
 #reading in ingredientsevents
@@ -286,8 +231,6 @@ ingredientEvents = fread("C:\\Users\\jerem\\Desktop\\ingredientevents.csv", sele
 
 head(ingredientEvents)
 
-#table(ingredientEvents)
-
 allItems = table(ingredientEvents$itemid)
 
 result = sort(table(ingredientEvents$itemid), decreasing = TRUE) 
@@ -295,52 +238,189 @@ result = sort(table(ingredientEvents$itemid), decreasing = TRUE)
 View(as.data.frame(result))
 sort(allItems, decreasing = TRUE) #here is where i found the top 5 ingredients that were given out at the hospital
 
-#add the item_ids and making them all 0
+#add the item_ids
 ingredIds = c(220490, 220363, 220364, 220454, 220395)
-genderGreater30[ingredIds |> as.character()] <- 0
 
-head(genderGreater30)
-
-#this is only thing that I used AI for as this checks if the item id in the greater30 and stay id are in the ingredientevents to and assign 0 or 1 if their is a match
-for (id in unique(ingredIds)) {
-  genderGreater30[[as.character(id)]] <- 0
+#function that will create a column of the top ingredIds and cross reference with the stay id and see if the patient took that specific thing or not as 1 or 0
+assignPatientIngredients <- function(ingredIds, genderDaysSurvived) {
+  genderDaysSurvived[ingredIds |> as.character()] <- 0
   
-  genderGreater30[[as.character(id)]][
-    genderGreater30$stay_id %in% ingredientEvents$stay_id[
-      ingredientEvents$itemid == id
-    ]
-  ] <- 1
+  for (id in unique(ingredIds)) {
+    genderDaysSurvived[[as.character(id)]] <- 0
+    
+    genderDaysSurvived[[as.character(id)]][
+      genderDaysSurvived$stay_id %in% ingredientEvents$stay_id[
+        ingredientEvents$itemid == id
+      ]
+    ] <- 1
+  }
+  
+  return(genderDaysSurvived)
 }
 
+#function call 
+idGenderDodDaysSurvivedSurviaGroup = assignPatientIngredients(ingredIds, idGenderDodDaysSurvivedSurviaGroup)
+
+head(idGenderDodDaysSurvivedSurviaGroup)
+
+#made copy for each based on the master set
+genderGreater30 = idGenderDodDaysSurvivedSurviaGroup
+genderGreater90 = idGenderDodDaysSurvivedSurviaGroup
+genderGreater365 = idGenderDodDaysSurvivedSurviaGroup
+
+#adding a column of pt survived to have all ones that did or did not
+genderGreater30["PT_survived"] = ifelse(genderGreater30$days_survived >= 30 | is.na(genderGreater30$days_survived), 1, 0)
 head(genderGreater30)
 
-#adding a column of pt survived to have all ones
-genderGreater30["PT_survived"] <- 1
+genderGreater90["PT_survived"] = ifelse(genderGreater90$days_survived >= 90 | is.na(genderGreater90$days_survived), 1, 0)
+
+genderGreater365["PT_survived"] = ifelse(genderGreater365$days_survived >= 365 | is.na(genderGreater365$days_survived), 1, 0)
+
+#function that will change the item id's to what they are oringally
+changeIngredIdsToNames <- function(dataSet) {
+  
+  colnames(dataSet)[colnames(dataSet) == "220490"] <- "water"
+  colnames(dataSet)[colnames(dataSet) == "220363"] <- "calcium"
+  colnames(dataSet)[colnames(dataSet) == "220364"] <- "carbohydrates"
+  colnames(dataSet)[colnames(dataSet) == "220454"] <- "protein"
+  colnames(dataSet)[colnames(dataSet) == "220395"] <- "glucose"
+  
+  return(dataSet)
+}
+
+genderGreater30 = changeIngredIdsToNames(genderGreater30)
+genderGreater90 = changeIngredIdsToNames(genderGreater90)
+genderGreater365 = changeIngredIdsToNames(genderGreater365)
+
+table(genderGreater30$glucose)
+
+
+#function to assign 365 to the NA's
+assigned365ToNAS <- function(dataset) {
+  
+  dataset$days_survived[is.na(dataset$days_survived)] <- 365
+  
+  return(dataset)
+}
+
+#all the final datasets for genders that have survived the specific range of days
+genderGreater30 = assigned365ToNAS(genderGreater30)
+genderGreater90 = assigned365ToNAS(genderGreater90)
+genderGreater365 = assigned365ToNAS(genderGreater365)
+
 head(genderGreater30)
 
-#changing the column names to match with the item id
-colnames(genderGreater30)[colnames(genderGreater30) == "220490"] <- "water"
-colnames(genderGreater30)[colnames(genderGreater30) == "220363"] <- "calcium"
-colnames(genderGreater30)[colnames(genderGreater30) == "220364"] <- "carbohydrates"
-colnames(genderGreater30)[colnames(genderGreater30) == "220454"] <- "protein"
-colnames(genderGreater30)[colnames(genderGreater30) == "220395"] <- "glucose"
-
-head(genderGreater30)
-
-copyOfGreater30 = genderGreater30
-
-copyOfGreater30$days_survived[is.na(copyOfGreater30$days_survived)] <- 30
-
-copyOfGreater30
-
-head(first)
-
-#finally logistic
-greater30Model = glm(PT_survived~gender+anchor_age+water+calcium+carbohydrates+protein+glucose,data = genderGreater30, family = "binomial")
+#fitting the model for overall of each 
+#get the average age we have to split the genders if needed
+greater30Model = glm(PT_survived~gender+anchor_age+water+calcium+carbohydrates+protein,data = genderGreater30, family = "binomial")
 greater30Model
 summary(greater30Model)
-greater30Model = glm(PT_survived~gender+anchor_age,data = genderGreater30, family = "binomial")
-summary(greater30Model)
+
+(exp(coef(greater30Model)["genderM"]) - 1) * 100
+cat("Males have a 6% chance of surviviing past 30 days if everything is held constant
+    Females have a 94% change of surviving past 30 days if everything is held constant")
+
+greater90Model = glm(PT_survived~gender+anchor_age+water+calcium+carbohydrates+protein,data = genderGreater90, family = "binomial")
+summary(greater90Model)
+
+greater365Model = glm(PT_survived~gender+anchor_age+water+calcium+carbohydrates+protein,data = genderGreater365, family = "binomial")
+summary(greater365Model)
+
+
+
+head(genderGreater30)
+
+#exp(coef(greater30Model)["genderM"])
+#For example, an odds ratio of 1.25 means males have 25% higher estimated odds of survival than females, holding the other predictors constant.
+
+#splitting the genders for each one
+maleGreater30 = genderGreater30[genderGreater30$gender == "M", ]
+head(maleGreater30)
+
+femaleGreater30 = genderGreater30[genderGreater30$gender == "F", ]
+head(femaleGreater30)
+
+maleGreater90 = genderGreater90[genderGreater90$gender == "M", ]
+head(maleGreater90)
+
+femaleGreater90 = genderGreater90[genderGreater90$gender == "F", ]
+head(femaleGreater90)
+
+maleGreater365 = genderGreater365[genderGreater365$gender == "M", ]
+head(maleGreater365)
+
+femaleGreater365 = genderGreater365[genderGreater365$gender == "F", ]
+head(femaleGreater365)
+
+#running the model for each one
+#30
+maleGreater30M = glm(PT_survived~anchor_age+water+calcium+carbohydrates+protein,data = maleGreater30, family = "binomial")
+summary(maleGreater30M)
+femaleGreater30M = glm(PT_survived~anchor_age+water+calcium+carbohydrates+protein,data = femaleGreater30, family = "binomial")
+summary(femaleGreater30M)
+
+#90
+maleGreater90 = glm(PT_survived~anchor_age+water+calcium+carbohydrates+protein,data = maleGreater90, family = "binomial")
+summary(maleGreater90)
+
+femaleGreater90 = glm(PT_survived~anchor_age+water+calcium+carbohydrates+protein,data = femaleGreater90, family = "binomial")
+summary(femaleGreater90)
+
+#365
+maleGreater365 = glm(PT_survived~anchor_age+water+calcium+carbohydrates+protein,data = maleGreater365, family = "binomial")
+summary(maleGreater365)
+
+femaleGreater365 = glm(PT_survived~anchor_age+water+calcium+carbohydrates+protein,data = femaleGreater365, family = "binomial")
+summary(femaleGreater365)
+
+#predicts with all the combinations
+allCombinations <- expand.grid(
+  water = c(0, 1),
+  calcium = c(0, 1),
+  carbohydrates = c(0, 1),
+  protein = c(0, 1)
+)
+allCombinations$anchor_age = round(mean(genderGreater30$anchor_age))
+allCombinations$gender = "M"
+
+allCombinations$predictedSurvival <- predict(
+  greater30Model,
+  newdata = allCombinations,
+  type = "response"
+)
+
+allCombinations <- allCombinations[
+  order(allCombinations$predictedSurvival, decreasing = TRUE),
+]
+
+allCombinations
+
+allCombinations$anchor_age = round(mean(genderGreater30$anchor_age))
+allCombinations$gender = "F"
+
+allCombinations$predictedSurvival <- predict(
+  greater30Model,
+  newdata = allCombinations,
+  type = "response"
+)
+
+allCombinations <- allCombinations[
+  order(allCombinations$predictedSurvival, decreasing = TRUE),
+]
+
+allCombinations
+
+#there was a correlation with glucose and carbohydrates 
+
+#------------------------------------------------------------------------
+
+
+
+
+
+
+
+
 
 
 get_survival_rates = function (g) {
