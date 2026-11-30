@@ -316,6 +316,7 @@ greater30Model = glm(PT_survived~gender+anchor_age+water+calcium+carbohydrates+p
 greater30Model
 summary(greater30Model)
 
+
 (exp(coef(greater30Model)["genderM"]) - 1) * 100
 cat("Males have a 6% chance of surviviing past 30 days if everything is held constant
     Females have a 94% change of surviving past 30 days if everything is held constant")
@@ -326,7 +327,17 @@ summary(greater90Model)
 greater365Model = glm(PT_survived~gender+anchor_age+water+calcium+carbohydrates+protein,data = genderGreater365, family = "binomial")
 summary(greater365Model)
 
+regularModel = glm(PT_survived~gender+anchor_age, data = genderGreater30, family = "binomial")
 
+library(DescTools)
+PseudoR2(greater30Model)
+
+PseudoR2(greater30Model, which = "all")
+
+PseudoR2(regularModel)
+
+#0.07 7% small improvement in explaining survival outcomes
+#A pseudo-\(R^2\) of 0.07 suggests that the selected independent variables have limited explanatory power for predicting patient survival.
 
 head(genderGreater30)
 
