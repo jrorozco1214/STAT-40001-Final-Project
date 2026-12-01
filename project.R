@@ -25,7 +25,7 @@
 #)
 
 # load and measure data ####
-df = read.csv("C:\\Users\\jerem\\Desktop\\icustays (1).csv")
+df = read.csv("C:\\Users\\jerem\\Desktop\\icustays.csv")
 
 mean(df$los, na.rm=T)
 
