@@ -1,0 +1,58 @@
+Vital signs and alarms
+- Heart Rate
+- Heart Rate Alarm - Low
+- Heart Rate Alarm - High
+- Arterial Blood Pressure systolic
+- Arterial Blood Pressure systolic Alarm - Low
+- Arterial Blood Pressure systolic Alarm - High
+- Arterial Blood Pressure diastolic
+- Arterial Blood Pressure diastolic Alarm - Low
+- Arterial Blood Pressure diastolic Alarm - High
+- Arterial Blood Pressure mean
+- Respiratory Rate
+- Respiratory Rate Alarm - Low
+- Respiratory Rate Alarm - High
+- SpO2
+- SpO2 Alarm - Low
+- SpO2 Alarm - High
+- Temperature Celsius
+- Temperature Fahrenheit
+Neurological assessments
+- GCS - Eye Opening
+- GCS - Verbal Response
+- GCS - Motor Response
+- Glasgow Coma Scale Total
+- Richmond Agitation-Sedation Scale (RASS)
+- CAM-ICU
+- Delirium Assessment
+Blood glucose and metabolic measurements
+- Glucose
+- Blood Glucose
+- Glucose Alarm - Low
+- Glucose Alarm - High
+Respiratory measurements
+- End Tidal CO2
+- End Tidal CO2 Alarm - Low
+- End Tidal CO2 Alarm - High
+- FiO2
+- PEEP
+- Tidal Volume
+- Peak Inspiratory Pressure
+- Plateau Pressure
+Cardiovascular measurements
+- Central Venous Pressure
+- Pulmonary Artery Pressure
+- Cardiac Output
+- Cardiac Index
+Kidney function and fluid balance
+- Urine Output
+- Urine Output Foley
+- Urine Output Hourly
+- Intake
+- Output
+- Fluid Balance
+Pain and patient assessments
+- Pain Score
+- Pain Level
+- Numeric Pain Scale
+- Sedation Score
