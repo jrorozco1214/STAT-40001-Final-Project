@@ -10,6 +10,30 @@ read_data <- function(file, module = c("icu", "hosp")) {
   read.csv(path)
 }
 
+library(caret)
+
+eval_model = function(model, data) {
+  summary(model)
+
+  p <- predict(model, type = "response")
+
+  yhat <- ifelse(p > 0.5, 1, 0)
+
+  model |> print()
+  summary(p) |> print()
+
+  confusionMatrix(
+    factor(yhat, levels = c(0, 1)),
+    factor(data, levels = c(0, 1)),
+    positive = "1",
+    mode = "everything"
+  ) |> print()
+
+  range(p) |> print()
+
+  table(p > 0.5)
+}
+
 # Health care costs are on the rise and advancements in medicine mean more people are surviving conditions that previously would have been fatal, resulting in increasing health care costs, especially for survivors of ICU stays. Length of stay (LOS) is one of the indicators of the cost of a trip to the ICU. Below is an exploration of the MIMIC IV (v3.1) data set that aims to uncover associations between LOS and demographic information of patients, care unit, time of admission, diagnoses, etc. It also explores 30-day, 90-day, and 1-year mortality rates for patients from the time of their first visit to the ICU
 
 #pce = read.csv("./pce.csv", header=TRUE)
@@ -472,21 +496,65 @@ groupData2Test <- subset(genderGreater30)
 # 2. Read the first 10 million rows of chartevents
 #--------------------------------------------------
 
-firstMillion <- fread(
-  paste0(
-    Sys.getenv('DATA_DIR'),
-    '//icu//chartevents.csv'
-  ),
-  select = c(
-    "subject_id",
-    "stay_id",
-    "itemid",
-    "value",
-    "valuenum"
-  ),
-  nrows = 10000000
+library(arrow)
+library(dplyr)
+
+
+CHARTEVENTS_FILENAME = './tmp/chartevents.csv'
+
+if(!file.exists(CHARTEVENTS_FILENAME)) {
+  ds <- open_dataset(paste0(Sys.getenv('DATA_DIR'), "/icu/chartevents.csv"), format = "csv")   # arrow
+
+  chartEvents = ds |>
+    filter(itemid %in% allAlarmItems$itemid) |>
+    filter(stay_id %in% first$stay_id) |>
+    select(-subject_id, -hadm_id, -caregiver_id, -storetime) |>
+    collect() |>
+    group_by(stay_id, itemid) |>
+    slice_min(charttime, n = 1, with_ties = FALSE) |>
+    ungroup()
+
+  write.csv(chartEvents, CHARTEVENTS_FILENAME, row.names=FALSE)
+} else {
+  chartEvents = read.csv(CHARTEVENTS_FILENAME)
+}
+
+counts <- table(
+  stay_id = factor(chartEvents$stay_id),
+  factor(
+    chartEvents$itemid,
+    levels=allAlarmItems$itemid,
+    labels=allAlarmItems$label
+  )
+) |> 
+  as.data.frame.matrix() |>
+  tibble::rownames_to_column("stay_id")
+
+df = merge(
+  idGenderDodDaysSurvivedSurviaGroup,
+  counts,
+  by = 'stay_id'
 )
 
+table(df$survival_group)
+
+head(df)
+
+df[,'Died30'] = as.numeric(df$survival_group == "<30")
+df[,'Died90'] = as.numeric(df$survival_group == "<90")
+df[,'Died365'] = as.numeric(df$survival_group == "<365")
+
+df[is.na(df$days_survived),'days_survived'] = 366
+
+
+
+model = glm(
+  Died30 ~ . - subject_id - gender - dod - days_survived - survival_group,
+  data=df,
+  family=binomial('logit')
+)
+
+eval_model(model, df$Died30)
 
 #--------------------------------------------------
 # 3. Create the patient mortality outcome
@@ -499,6 +567,8 @@ groupDataset130Days$PT_Died <- ifelse(
     is.na(groupDataset130Days$days_survived),
   0, 1
 )
+
+head(groupDataset130Days)
 
 
 #--------------------------------------------------
@@ -522,6 +592,7 @@ allAlarmItems <- d_items[
 ]
 
 allAlarmItems <- allAlarmItems[order(allAlarmItems$label), ]
+nrow(allAlarmItems)
 
 
 #--------------------------------------------------
@@ -688,25 +759,9 @@ alarmDataOnlyModel
 
 table(alarmDataOnly$PT_survived)
 
-summary(alarmDataOnlyModel)
+eval_model(alarmDataOnlyModel, alarmDataOnly$PT_Died)
 
-p <- predict(alarmDataOnlyModel, type = "response")
-
-yhat <- ifelse(p > 0.5, 1, 0) #50% threshold 
-
-library(caret)
-
-confusionMatrix(
-  factor(yhat, levels = c(0, 1)),
-  factor(alarmDataOnly$PT_Died, levels = c(0, 1)),
-  positive = "1",
-  mode = "everything"
-)
-
-summary(p)
-range(p)
-
-table(p > 0.5)
+alarmDataOnly$PT_Died
 
 
 lapply(
@@ -843,3 +898,4 @@ for(x in breaks) print(gender_prop_test(x))
 # Su, H., Fuentes, A. L., Chen, H., Malhotra, A., Gallo, L. C., Song, Y., Moore, R. C., & Kamdar, B. B. (2025). The Financial Impact of Post Intensive Care Syndrome. Critical care clinics, 41(1), 103–119. https://doi.org/10.1016/j.ccc.2024.08.003
 
 # Bruyneel, A., Larcin, L., Martins, D., Van Den Bulcke, J., Leclercq, P., & Pirson, M. (2023). Cost comparisons and factors related to cost per stay in intensive care units in Belgium. BMC health services research, 23(1), 986. https://doi.org/10.1186/s12913-023-09926-2
+  
