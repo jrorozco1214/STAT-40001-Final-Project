@@ -1,3 +1,15 @@
+read_data <- function(file, module = c("icu", "hosp")) {
+  module <- match.arg(module)
+
+  data_dir <- Sys.getenv("DATA_DIR")
+  if (data_dir == "") stop("DATA_DIR is not set. Add it to .Renviron and restart R.")
+
+  path <- file.path(data_dir, module, paste0(file, ".csv"))
+  if (!file.exists(path)) stop("File not found: ", path)
+
+  read.csv(path)
+}
+
 # Health care costs are on the rise and advancements in medicine mean more people are surviving conditions that previously would have been fatal, resulting in increasing health care costs, especially for survivors of ICU stays. Length of stay (LOS) is one of the indicators of the cost of a trip to the ICU. Below is an exploration of the MIMIC IV (v3.1) data set that aims to uncover associations between LOS and demographic information of patients, care unit, time of admission, diagnoses, etc. It also explores 30-day, 90-day, and 1-year mortality rates for patients from the time of their first visit to the ICU
 
 #pce = read.csv("./pce.csv", header=TRUE)
@@ -25,7 +37,7 @@
 #)
 
 # load and measure data ####
-df = read.csv("C:\\Users\\jerem\\Desktop\\icustays (1).csv")
+df = read_data('icustays')
 
 mean(df$los, na.rm=T)
 
@@ -120,7 +132,7 @@ table(floor(df$los[df$los <= 30]))
 hist(floor(df$los[df$los <= 30]), breaks=c(0:30))
 
 # Load patient data ####
-patients = read.csv("C:\\Users\\jerem\\Desktop\\patients.csv")
+patients = read_data('patients', 'hosp')
 
 # head(patients)
 colnames(patients)
@@ -227,7 +239,14 @@ idGenderDodDaysSurvivedSurviaGroup$days_survived
 
 #reading in ingredientsevents
 library(data.table)
-ingredientEvents = fread("C:\\Users\\jerem\\Desktop\\ingredientevents.csv", select = c("subject_id", "stay_id", "itemid")) 
+
+ingredientEvents = fread(
+  paste0(
+    Sys.getenv('DATA_DIR'),
+    '\\icu\\ingredientevents.csv'
+  ),
+  select = c("subject_id", "stay_id", "itemid")
+)
 
 head(ingredientEvents)
 
@@ -453,28 +472,19 @@ groupData2Test <- subset(genderGreater30)
 # 2. Read the first 10 million rows of chartevents
 #--------------------------------------------------
 
-library(data.table)
-
-filePath <- "R:/data/chartevents.csv"
-
-con <- file(filePath, open = "r")
-
-header <- readLines(con, n = 1)
-lines <- readLines(con, n = 10000000)
-
-close(con)
-
-chunkText <- paste(c(header, lines), collapse = "\n")
-
 firstMillion <- fread(
-  text = chunkText,
+  paste0(
+    Sys.getenv('DATA_DIR'),
+    '//icu//chartevents.csv'
+  ),
   select = c(
     "subject_id",
     "stay_id",
     "itemid",
     "value",
     "valuenum"
-  )
+  ),
+  nrows = 10000000
 )
 
 
@@ -495,7 +505,7 @@ groupDataset130Days$PT_Died <- ifelse(
 # 4. Load the item dictionary
 #--------------------------------------------------
 
-d_items <- read.csv("C:\\Users\\jerem\\Desktop\\d_items.csv")
+d_items <- read_data('d_items.csv')
 
 
 #--------------------------------------------------
