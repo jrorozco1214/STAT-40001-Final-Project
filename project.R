@@ -505,7 +505,7 @@ groupDataset130Days$PT_Died <- ifelse(
 # 4. Load the item dictionary
 #--------------------------------------------------
 
-d_items <- read_data('d_items.csv')
+d_items <- read_data('d_items')
 
 
 #--------------------------------------------------
