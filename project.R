@@ -514,7 +514,7 @@ d_items <- read_data('d_items.csv')
 
 allAlarmItems <- d_items[
   grepl(
-    "Heart Rate Alarm - Low|Heart Rate Alarm - High|Respiratory Rate Alarm - Low|Respiratory Rate Alarm - High|SpO2 Alarm - Low|SpO2 Alarm - High|Blood Pressure.*Alarm - Low|Blood Pressure.*Alarm - High",
+    "alarm",
     d_items$label,
     ignore.case = TRUE
   ),
