@@ -429,19 +429,30 @@ allCombinations
 
 #-------new logistic regression model----------- only accounts for 17%
 
-groupData1Test = subset(first, select = c(subject_id, stay_id, gender, anchor_age, dod, days_survived, survival_group))
-groupData2Test = subset(genderGreater30)
+#--------------------------------------------------
+# 1. Prepare the patient datasets
+#--------------------------------------------------
+
+groupData1Test <- subset(
+  first,
+  select = c(
+    subject_id,
+    stay_id,
+    gender,
+    anchor_age,
+    dod,
+    days_survived,
+    survival_group
+  )
+)
+
+groupData2Test <- subset(genderGreater30)
 
 
-#head(groupData1Test)
+#--------------------------------------------------
+# 2. Read the first 10 million rows of chartevents
+#--------------------------------------------------
 
-#chartEvents = read.csv("R:\\data\\chartevents.csv", nrows = 5000000)
-
-#head(chartEvents)
-
-#dim(chartEvents)
-
-#How we read the csv, had to use AI as could not read it normally
 library(data.table)
 
 filePath <- "R:/data/chartevents.csv"
@@ -449,7 +460,7 @@ filePath <- "R:/data/chartevents.csv"
 con <- file(filePath, open = "r")
 
 header <- readLines(con, n = 1)
-lines <- readLines(con, n = 5000000)
+lines <- readLines(con, n = 10000000)
 
 close(con)
 
@@ -457,44 +468,55 @@ chunkText <- paste(c(header, lines), collapse = "\n")
 
 firstMillion <- fread(
   text = chunkText,
-  select = c("subject_id", "stay_id", "itemid", "value", "valuenum")
+  select = c(
+    "subject_id",
+    "stay_id",
+    "itemid",
+    "value",
+    "valuenum"
+  )
 )
 
-neededStayIds <- unique(groupData1Test$stay_id)
 
-ingredientEvents <- firstMillion[
-  stay_id %in% neededStayIds
-]
+#--------------------------------------------------
+# 3. Create the patient mortality outcome
+#--------------------------------------------------
 
-#----Getting the data correct I used AI for this as it was tedious to figure out--------
+groupDataset130Days <- idGenderDodDaysSurvivedSurviaGroup
 
-groupDataset130Days = idGenderDodDaysSurvivedSurviaGroup
-
-groupDataset130Days["PT_survived"] = ifelse(groupDataset130Days$days_survived >= 30 | is.na(groupDataset130Days$days_survived), 1, 0)
-head(groupDataset130Days)
-
-
-ingredientEventsMerged <- merge(
-  ingredientEvents,
-  groupDataset130Days,
-  by = "stay_id",
-  all = FALSE
+groupDataset130Days$PT_Died <- ifelse(
+  groupDataset130Days$days_survived >= 30 |
+    is.na(groupDataset130Days$days_survived),
+  0, 1
 )
 
-head(ingredientEventsMerged)
+
+#--------------------------------------------------
+# 4. Load the item dictionary
+#--------------------------------------------------
+
+d_items <- read.csv("C:\\Users\\jerem\\Desktop\\d_items.csv")
 
 
-d_items = read.csv("C:\\Users\\jerem\\Desktop\\d_items.csv")
-head(d_items)
+#--------------------------------------------------
+# 5. Identify the alarm item IDs
+#--------------------------------------------------
 
-allAlarmItems =  d_items[
-  grepl("Heart Rate Alarm - Low|Heart Rate Alarm - High|Respiratory Rate Alarm - Low|Respiratory Rate Alarm - High|SpO2 Alarm - Low|SpO2 Alarm - High|Blood Pressure.*Alarm - Low|Blood Pressure.*Alarm - High", d_items$label, ignore.case = TRUE),
+allAlarmItems <- d_items[
+  grepl(
+    "Heart Rate Alarm - Low|Heart Rate Alarm - High|Respiratory Rate Alarm - Low|Respiratory Rate Alarm - High|SpO2 Alarm - Low|SpO2 Alarm - High|Blood Pressure.*Alarm - Low|Blood Pressure.*Alarm - High",
+    d_items$label,
+    ignore.case = TRUE
+  ),
   c("itemid", "label", "category")
 ]
 
-allAlarmItems = allAlarmItems[order(allAlarmItems$label), ]
+allAlarmItems <- allAlarmItems[order(allAlarmItems$label), ]
 
-allAlarmItems
+
+#--------------------------------------------------
+# 6. Extract alarm events from chartevents
+#--------------------------------------------------
 
 alarmEvents <- firstMillion[
   firstMillion$itemid %in% allAlarmItems$itemid,
@@ -503,9 +525,12 @@ alarmEvents <- firstMillion[
 
 alarmEvents <- unique(alarmEvents)
 
-setDT(alarmEvents)
-
 alarmEvents[, recorded := 1L]
+
+
+#--------------------------------------------------
+# 7. Convert alarm events into a wide dataset
+#--------------------------------------------------
 
 alarmWide <- dcast(
   alarmEvents,
@@ -513,7 +538,11 @@ alarmWide <- dcast(
   value.var = "recorded",
   fill = 0
 )
-head(alarmWide)
+
+
+#--------------------------------------------------
+# 8. Merge alarm data with the patient dataset
+#--------------------------------------------------
 
 groupData1Test <- merge(
   groupData1Test,
@@ -522,33 +551,35 @@ groupData1Test <- merge(
   all.x = TRUE
 )
 
-groupData1Test
 
-sum(groupData1Test$stay_id %in% alarmWide$stay_id)
+#--------------------------------------------------
+# 9. Create the alarm dataset
+#--------------------------------------------------
 
-nrow(alarmEvents)
+alarmDataOnly <- groupData1Test
 
-length(unique(alarmEvents$stay_id))
 
-unique(alarmEvents$itemid)
+#--------------------------------------------------
+# 10. Replace missing alarm indicators with zero
+#--------------------------------------------------
 
-head(alarmWide)
-
-head(groupData1Test[groupData1Test$stay_id %in% alarmWide$stay_id, ])
-
-sum(is.na(alarmWide))
-
-head(groupData1Test)
-
-alarmColumns <- c(
+alarmItemIDs <- c(
   "220046", "220047", "220056", "220058",
   "223751", "223752", "227537", "227538"
 )
 
+alarmDataOnly[, alarmItemIDs] <- lapply(
+  alarmDataOnly[, alarmItemIDs, drop = FALSE],
+  function(x) {
+    x[is.na(x)] <- 0
+    x
+  }
+)
 
-alarmDataOnly <- groupData1Test[
-  rowSums(groupData1Test[, alarmColumns, drop = FALSE], na.rm = TRUE) > 0,
-]
+
+#--------------------------------------------------
+# 11. Rename alarm columns using their labels
+#--------------------------------------------------
 
 alarmLabels <- setNames(
   as.character(allAlarmItems$label),
@@ -562,21 +593,60 @@ names(alarmDataOnly) <- ifelse(
 )
 
 
-head(groupDataset130Days)
+#--------------------------------------------------
+# 12. Identify the alarm columns
+#--------------------------------------------------
 
-head(alarmDataOnly)
+alarmColumns <- names(alarmDataOnly)[
+  grepl("Alarm", names(alarmDataOnly), ignore.case = TRUE)
+]
 
-alarmDataOnly$PT_survived <- groupDataset130Days$PT_survived[
+
+#--------------------------------------------------
+# 13. Attach the mortality outcome
+#--------------------------------------------------
+
+alarmDataOnly$PT_Died <- groupDataset130Days$PT_Died[
   match(
     paste(alarmDataOnly$stay_id, alarmDataOnly$subject_id),
     paste(groupDataset130Days$stay_id, groupDataset130Days$subject_id)
   )
 ]
 
+
+#--------------------------------------------------
+# 14. Check the final dataset
+#--------------------------------------------------
+
+# View the first few rows
 head(alarmDataOnly)
 
+# Check the dataset dimensions
+dim(alarmDataOnly)
 
-table(alarmDataOnly$PT_survived)
+# Check the alarm columns
+alarmColumns
+
+# Count recorded alarms for each item
+colSums(
+  alarmDataOnly[, alarmColumns, drop = FALSE],
+  na.rm = TRUE
+)
+
+# Count patients with no recorded alarms
+sum(
+  rowSums(
+    alarmDataOnly[, alarmColumns, drop = FALSE],
+    na.rm = TRUE
+  ) == 0
+)
+
+# Check mortality outcome counts
+table(alarmDataOnly$PT_Died, useNA = "ifany")
+
+# Check for missing mortality outcomes
+sum(is.na(alarmDataOnly$PT_Died))
+
 
 
 #---------Logistic Regression----------
@@ -589,8 +659,20 @@ colSums(is.na(alarmDataOnly[, c(
   "Non-Invasive Blood Pressure Alarm - High"
 )]))
 
-alarmDataOnlyModel = glm(alarmDataOnly$PT_survived ~ alarmDataOnly$gender + alarmDataOnly$anchor_age + alarmDataOnly$`Heart rate Alarm - High` + alarmDataOnly$`Arterial Blood Pressure Alarm - High` +
-                            alarmDataOnly$`Non-Invasive Blood Pressure Alarm - Low` + alarmDataOnly$`ART Blood Pressure Alarm - Low` + alarmDataOnly$`Arterial Blood Pressure Alarm - High`, family = "binomial")
+head(alarmDataOnly)
+
+alarmDataOnlyModel <- glm(
+  PT_Died ~ gender +
+    anchor_age +
+    `Heart rate Alarm - High` +
+    `Arterial Blood Pressure Alarm - High` +
+    `Arterial Blood Pressure Alarm - Low` +
+    `Non-Invasive Blood Pressure Alarm - Low` +
+    `ART Blood Pressure Alarm - Low` +
+    `ART Blood Pressure Alarm - High`,
+  data = alarmDataOnly,
+  family = binomial
+)
 
 alarmDataOnlyModel
 
@@ -606,7 +688,7 @@ library(caret)
 
 confusionMatrix(
   factor(yhat, levels = c(0, 1)),
-  factor(alarmDataOnly$PT_survived, levels = c(0, 1)),
+  factor(alarmDataOnly$PT_Died, levels = c(0, 1)),
   positive = "1",
   mode = "everything"
 )
@@ -615,6 +697,60 @@ summary(p)
 range(p)
 
 table(p > 0.5)
+
+
+lapply(
+  alarmDataOnly[, alarmColumns, drop = FALSE],
+  table
+)
+
+
+alarmDataOnly$`Heart rate Alarm - High` ==
+  alarmDataOnly$`Heart Rate Alarm - Low`
+
+alarmDataOnly$`Non-Invasive Blood Pressure Alarm - High` ==
+  alarmDataOnly$`Non-Invasive Blood Pressure Alarm - Low`
+
+# Count how many rows match in each pair
+
+sum(
+  alarmDataOnly$`Heart rate Alarm - High` ==
+    alarmDataOnly$`Heart Rate Alarm - Low`
+)
+
+sum(
+  alarmDataOnly$`Non-Invasive Blood Pressure Alarm - High` ==
+    alarmDataOnly$`Non-Invasive Blood Pressure Alarm - Low`
+)
+
+for (col in alarmColumns) {
+  cat("\nAlarm:", col, "\n")
+  
+  print(
+    table(
+      alarmDataOnly[[col]],
+      alarmDataOnly$PT_Died
+    )
+  )
+}
+
+# Check the number of unique values in each alarm column
+sapply(
+  alarmDataOnly[, alarmColumns, drop = FALSE],
+  function(x) length(unique(x))
+)
+
+# Check whether the alarm pairs are identical
+all(
+  alarmDataOnly$`Heart rate Alarm - High` ==
+    alarmDataOnly$`Heart Rate Alarm - Low`
+)
+
+all(
+  alarmDataOnly$`Non-Invasive Blood Pressure Alarm - High` ==
+    alarmDataOnly$`Non-Invasive Blood Pressure Alarm - Low`
+)
+
 
 #the accuary from the confusion matrix tells you 85% of the patients survived at least 30 days
 
