@@ -766,20 +766,6 @@ all(
 
 #---------------------------------------------
 
-get_survival_rates = function (g) {
-  d = subset(first, gender == g)$days_survived
-  lte30 = sum(!is.na(d) & d <= 30)
-  lte30 / nrow(first)
-  lte90 = sum(!is.na(d) & d <= 90)
-  lte90 / nrow(first)
-  lte365 = sum(!is.na(d) & d <= 365)
-  lte365 / nrow(first)
-  gt365 = sum(is.na(d) | d > 365)
-  gt365 / nrow(first)
-  
-  head(lte30)
-  return(c(lte30, lte90, lte365, gt365) * (100 / length(d)))
-}
 
 get_survival_rates = function () {
   d = subset(first)$days_survived
@@ -796,6 +782,21 @@ get_survival_rates = function () {
 }
 
 get_survival_rates()
+
+get_survival_rates = function (g) {
+  d = subset(first, gender == g)$days_survived
+  lte30 = sum(!is.na(d) & d <= 30)
+  lte30 / nrow(first)
+  lte90 = sum(!is.na(d) & d <= 90)
+  lte90 / nrow(first)
+  lte365 = sum(!is.na(d) & d <= 365)
+  lte365 / nrow(first)
+  gt365 = sum(is.na(d) | d > 365)
+  gt365 / nrow(first)
+  
+  head(lte30)
+  return(c(lte30, lte90, lte365, gt365) * (100 / length(d)))
+}
 
 f = get_survival_rates("F")
 m = get_survival_rates("M")
