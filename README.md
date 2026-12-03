@@ -26,3 +26,10 @@ DATA_DIR/
     ├── icustays.csv
     └── ingredientevents.csv
 ```
+
+## TODO
+
+This is where tasks we need to do will be added.
+
+- Finish models
+- Create PPT
