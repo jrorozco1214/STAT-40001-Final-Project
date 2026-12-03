@@ -45,11 +45,6 @@ Cardiovascular measurements
 - Cardiac Output
 - Cardiac Index
 Kidney function and fluid balance
-- Urine Output
-- Urine Output Foley
-- Urine Output Hourly
-- Intake
-- Output
 - Fluid Balance
 Pain and patient assessments
 - Pain Score
