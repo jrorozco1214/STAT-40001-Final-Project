@@ -27,6 +27,21 @@ DATA_DIR/
     └── ingredientevents.csv
 ```
 
+### BigQuery (`R/derived-features.R`)
+
+`R/derived-features.R` queries MIMIC-IV on BigQuery instead of reading the local CSVs. To set up access, follow the [MIMIC BigQuery instructions](https://mimic.mit.edu/docs/gettingstarted/cloud/bigquery.html). Then:
+
+1. Install the packages: `install.packages(c("bigrquery", "readr"))`
+2. Add your Google Cloud project ID to `.Renviron`. Queries are billed to this project.
+
+   ```
+   GCP_BILLING_PROJECT=my-project-id
+   ```
+
+3. On the first run, a browser window opens so you can sign in. Use the Google account that has PhysioNet access.
+
+The query result is cached in `tmp/first-icu-stays.csv`. Delete that file to run the query again.
+
 ## TODO
 
 This is where tasks we need to do will be added.
