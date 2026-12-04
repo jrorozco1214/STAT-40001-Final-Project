@@ -496,10 +496,9 @@ groupData2Test <- subset(genderGreater30)
 # 2. Read the first 10 million rows of chartevents
 #--------------------------------------------------
 
+#--------------------Here is where the updates start-----------------------
 library(arrow)
 library(dplyr)
-
-
 CHARTEVENTS_FILENAME = './tmp/chartevents.csv'
 
 if(!file.exists(CHARTEVENTS_FILENAME)) {
@@ -556,6 +555,7 @@ model = glm(
 
 eval_model(model, df$Died30)
 
+
 #--------------------------------------------------
 # 3. Create the patient mortality outcome
 #--------------------------------------------------
@@ -582,18 +582,51 @@ d_items <- read_data('d_items')
 # 5. Identify the alarm item IDs
 #--------------------------------------------------
 
+#here is where we decide to pick out specific things that we would like to look at
+
+
 allAlarmItems <- d_items[
   grepl(
-    "alarm",
+    "alarm | gcs",
     d_items$label,
     ignore.case = TRUE
   ),
   c("itemid", "label", "category")
 ]
 
-allAlarmItems <- allAlarmItems[order(allAlarmItems$label), ]
-nrow(allAlarmItems)
+#this will get all alarms and gcs
+allAlarmNGCSItems <- d_items[
+  grepl(
+    "alarm|GCS",
+    d_items$label,
+    ignore.case = TRUE
+  ),
+  c("itemid", "label", "category")
+]
 
+chartEventsOfInterest = d_items[
+  grepl(
+    "alarm|GCS|",
+    d_items$label,
+    ignore.case = TRUE
+  ),
+  c("itemid", "label", "category")
+]
+
+
+
+allAlarmItems <- allAlarmItems[order(allAlarmItems$label), ]
+allAlarmNGCSItems <- allAlarmNGCSItems[order(allAlarmNGCSItems$label), ]
+allGCS <- allGCS[order(allGCS), ]
+
+allAlarmNGCSItems
+allGCS
+
+nrow(allAlarmItems)
+head(allAlarmItems)
+
+
+#------------------------------------------------
 
 #--------------------------------------------------
 # 6. Extract alarm events from chartevents
