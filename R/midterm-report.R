@@ -1,30 +1,30 @@
 source('R/utils.R')
 
-# Health care costs are on the rise and advancements in medicine mean more people are surviving conditions that previously would have been fatal, resulting in increasing health care costs, especially for survivors of ICU stays. Length of stay (LOS) is one of the indicators of the cost of a trip to the ICU. Below is an exploration of the MIMIC IV (v3.1) data set that aims to uncover associations between LOS and demographic information of patients, care unit, time of admission, diagnoses, etc. It also explores 30-day, 90-day, and 1-year mortality rates for patients from the time of their first visit to the ICU
+#Health care costs are on the rise and advancements in medicine mean more people are surviving conditions that previously would have been fatal, resulting in increasing health care costs, especially for survivors of ICU stays. Length of stay (LOS) is one of the indicators of the cost of a trip to the ICU. Below is an exploration of the MIMIC IV (v3.1) data set that aims to uncover associations between LOS and demographic information of patients, care unit, time of admission, diagnoses, etc. It also explores 30-day, 90-day, and 1-year mortality rates for patients from the time of their first visit to the ICU
 
-# pce = read.csv("./data/pce.csv", header=TRUE)
-# head(pce)
+pce = read.csv("./data/pce.csv", header=TRUE)
+head(pce)
 
-# pce$date = paste(pce$date, "01", sep="-")
+pce$date = paste(pce$date, "01", sep="-")
 
-# head(pce)
+head(pce)
 
-# pce$date = as.Date(
-#   pce$date,
-#   format="%Y-%m-%d"
-# )
+pce$date = as.Date(
+  pce$date,
+  format="%Y-%m-%d"
+)
 
-# head(pce)
+head(pce)
 
-# plot(
-#   pce$date,
-#   pce$health_care_pce / pce$total_pce,
-#   type="l",
-#   main="Health Care Share of Personal Consumption Expenditures, 1959-2026",
-#   ylab="Health Care Share of Personal Consumption Expenditures",
-#   xlab="Time",
-#   col="darkgreen"
-# )
+plot(
+  pce$date,
+  pce$health_care_pce / pce$total_pce,
+  type="l",
+  main="Health Care Share of Personal Consumption Expenditures, 1959-2026",
+  ylab="Health Care Share of Personal Consumption Expenditures",
+  xlab="Time",
+  col="darkgreen"
+)
 
 # load and measure data ####
 df = read_data('icustays')
