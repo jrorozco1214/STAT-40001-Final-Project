@@ -107,15 +107,16 @@ getFirstStays = function() {
     chartEvents = read.csv(CHARTEVENTS_FILENAME)
   }
 
-  ## Add Feature Columns ####
+  ## Add Alarm Feature Columns ####
+  # GCS rows don't match an alarm level, become NA, and are dropped by table()
   counts <- table(
     stay_id = factor(chartEvents$stay_id),
     factor(
       chartEvents$itemid,
-      levels=itemsOfInterest$itemid,
-      labels=itemsOfInterest$label
+      levels=allAlarmItems$itemid,
+      labels=allAlarmItems$label
     )
-  ) |> 
+  ) |>
     as.data.frame.matrix() |>
     tibble::rownames_to_column("stay_id")
 
