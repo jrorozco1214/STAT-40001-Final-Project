@@ -158,24 +158,23 @@ getFirstStays = function() {
   }
 
   ## Add Feature Columns ####
-  # The orginal reading 
-  #counting the occurences of the GCS Scores
-  # counts <- table(
-  #   stay_id = factor(ingredientEvents$stay_id),
-  #   factor(
-  #     ingredientEvents$itemid,
-  #     levels=ingredientEvents$itemid,
-  #     labels=ingredientEvents$label
-  #   )
-  # ) |> 
-  #   as.data.frame.matrix() |>
-  #   tibble::rownames_to_column("stay_id")
+  ### Ingredient Events ####
+  counts <- table(
+    stay_id = factor(ingredientEvents$stay_id),
+    factor(
+      ingredientEvents$itemid,
+      levels=ingredientEvents$itemid,
+      labels=ingredientEvents$label
+    )
+  ) |> 
+    as.data.frame.matrix() |>
+    tibble::rownames_to_column("stay_id")
 
-  # df = merge(
-  #   df,
-  #   counts,
-  #   by = 'stay_id'
-  # )
+  df = merge(
+    df,
+    counts,
+    by = 'stay_id'
+  )
 
   #Adding the GCS Scores Columns ##
     gcsScores <- chartEvents |>
