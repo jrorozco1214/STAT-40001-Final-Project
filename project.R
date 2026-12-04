@@ -25,9 +25,6 @@ eval_model = function(model, data) {
   table(p > 0.5)
 }
 
-#------------------JEREMY CODE--------------------
-
-#this is creating the table based on first
 first = getFirstStays()
 
 idGenderDodDaysSurvivedSurviaGroup = subset(first, select = c(subject_id, stay_id, gender, anchor_age, dod, days_survived, survival_group))
@@ -39,7 +36,7 @@ idGenderDodDaysSurvivedSurviaGroup$survival_group = as.character(idGenderDodDays
 idGenderDodDaysSurvivedSurviaGroup$days_survived
 
 
-#reading in ingredientsevents
+# Load Ingredient Events ####
 library(data.table)
 
 ingredientEvents = fread(
@@ -184,27 +181,28 @@ head(maleGreater365)
 femaleGreater365 = genderGreater365[genderGreater365$gender == "F", ]
 head(femaleGreater365)
 
-#running the model for each one
-#30
+# Modelling ####
+## <30 ####
 maleGreater30M = glm(PT_survived~anchor_age+water+calcium+carbohydrates+protein,data = maleGreater30, family = "binomial")
 summary(maleGreater30M)
 femaleGreater30M = glm(PT_survived~anchor_age+water+calcium+carbohydrates+protein,data = femaleGreater30, family = "binomial")
 summary(femaleGreater30M)
 
-#90
+## <90 ####
 maleGreater90 = glm(PT_survived~anchor_age+water+calcium+carbohydrates+protein,data = maleGreater90, family = "binomial")
 summary(maleGreater90)
 
 femaleGreater90 = glm(PT_survived~anchor_age+water+calcium+carbohydrates+protein,data = femaleGreater90, family = "binomial")
 summary(femaleGreater90)
 
-#365
+## <365 ####
 maleGreater365 = glm(PT_survived~anchor_age+water+calcium+carbohydrates+protein,data = maleGreater365, family = "binomial")
 summary(maleGreater365)
 
 femaleGreater365 = glm(PT_survived~anchor_age+water+calcium+carbohydrates+protein,data = femaleGreater365, family = "binomial")
 summary(femaleGreater365)
 
+# Predictions? ####
 #predicts with all the combinations
 allCombinations <- expand.grid(
   water = c(0, 1),
@@ -244,14 +242,9 @@ allCombinations
 
 #there was a correlation with glucose and carbohydrates 
 
-#------------------------------------------------------------------------
-
-
-
-#-------new logistic regression model----------- only accounts for 17%
 
 #--------------------------------------------------
-# 1. Prepare the patient datasets
+# 1. Prepare the patient datasets ####
 #--------------------------------------------------
 
 groupData1Test <- subset(
@@ -271,10 +264,8 @@ groupData2Test <- subset(genderGreater30)
 
 
 #--------------------------------------------------
-# 2. Read the first 10 million rows of chartevents
+# 2. Load Chart Events ####
 #--------------------------------------------------
-
-#--------------------Here is where the updates start-----------------------
 library(arrow)
 library(dplyr)
 CHARTEVENTS_FILENAME = './tmp/chartevents.csv'
@@ -335,7 +326,7 @@ eval_model(model, df$Died30)
 
 
 #--------------------------------------------------
-# 3. Create the patient mortality outcome
+# 3. Create the patient mortality outcome ####
 #--------------------------------------------------
 
 groupDataset130Days <- idGenderDodDaysSurvivedSurviaGroup
@@ -350,14 +341,14 @@ head(groupDataset130Days)
 
 
 #--------------------------------------------------
-# 4. Load the item dictionary
+# 4. Load the item dictionary ####
 #--------------------------------------------------
 
 d_items <- read_data('d_items')
 
 
 #--------------------------------------------------
-# 5. Identify the alarm item IDs
+# 5. Identify the alarm item IDs ####
 #--------------------------------------------------
 
 #here is where we decide to pick out specific things that we would like to look at
@@ -407,7 +398,7 @@ head(allAlarmItems)
 #------------------------------------------------
 
 #--------------------------------------------------
-# 6. Extract alarm events from chartevents
+# 6. Extract alarm events from chartevents ####
 #--------------------------------------------------
 
 alarmEvents <- firstMillion[
@@ -421,7 +412,7 @@ alarmEvents[, recorded := 1L]
 
 
 #--------------------------------------------------
-# 7. Convert alarm events into a wide dataset
+# 7. Convert alarm events into a wide dataset ####
 #--------------------------------------------------
 
 alarmWide <- dcast(
@@ -433,7 +424,7 @@ alarmWide <- dcast(
 
 
 #--------------------------------------------------
-# 8. Merge alarm data with the patient dataset
+# 8. Merge alarm data with the patient dataset ####
 #--------------------------------------------------
 
 groupData1Test <- merge(
@@ -445,14 +436,14 @@ groupData1Test <- merge(
 
 
 #--------------------------------------------------
-# 9. Create the alarm dataset
+# 9. Create the alarm dataset ####
 #--------------------------------------------------
 
 alarmDataOnly <- groupData1Test
 
 
 #--------------------------------------------------
-# 10. Replace missing alarm indicators with zero
+# 10. Replace missing alarm indicators with zero ####
 #--------------------------------------------------
 
 alarmItemIDs <- c(
@@ -470,7 +461,7 @@ alarmDataOnly[, alarmItemIDs] <- lapply(
 
 
 #--------------------------------------------------
-# 11. Rename alarm columns using their labels
+# 11. Rename alarm columns using their labels ####
 #--------------------------------------------------
 
 alarmLabels <- setNames(
@@ -486,7 +477,7 @@ names(alarmDataOnly) <- ifelse(
 
 
 #--------------------------------------------------
-# 12. Identify the alarm columns
+# 12. Identify the alarm columns ####
 #--------------------------------------------------
 
 alarmColumns <- names(alarmDataOnly)[
@@ -495,7 +486,7 @@ alarmColumns <- names(alarmDataOnly)[
 
 
 #--------------------------------------------------
-# 13. Attach the mortality outcome
+# 13. Attach the mortality outcome ####
 #--------------------------------------------------
 
 alarmDataOnly$PT_Died <- groupDataset130Days$PT_Died[
@@ -507,7 +498,7 @@ alarmDataOnly$PT_Died <- groupDataset130Days$PT_Died[
 
 
 #--------------------------------------------------
-# 14. Check the final dataset
+# 14. Check the final dataset ####
 #--------------------------------------------------
 
 # View the first few rows
@@ -541,7 +532,9 @@ sum(is.na(alarmDataOnly$PT_Died))
 
 
 
-#---------Logistic Regression----------
+#--------------------------------------------------
+# 15. Logistic Regression ####
+#--------------------------------------------------
 
 names(alarmDataOnly)
 
