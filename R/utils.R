@@ -55,3 +55,38 @@ eval_model = function(model, name) {
 
   table(p > 0.5)
 }
+
+# Fetch the data from BigQuery and save it as a CSV.
+#
+# Requires: install.packages(c("bigrquery", "readr"))
+# The billing project is your own GCP project (queries against
+# physionet-data are billed to it). Set it in .Renviron, e.g.
+#   GCP_BILLING_PROJECT=my-project-id
+library(bigrquery)
+library(readr)
+
+fetch_bq_data = function(query_filename, cache_filename) {
+  if(file.exists(OUTPUT_FILE)) {
+    cohort = read_csv(OUTPUT_FILE)
+    return(cohort)
+  }
+
+  billing_project <- Sys.getenv("GCP_BILLING_PROJECT")
+  if (billing_project == "") {
+    stop("Set GCP_BILLING_PROJECT to your Google Cloud project ID.")
+  }
+
+  # Opens a browser to sign in the first time; the token is cached afterwards.
+  # Use the same Google account that has PhysioNet access.
+  bq_auth()
+
+  sql <- read_file(query_filename)
+
+  job_table <- bq_project_query(billing_project, sql)
+  cohort    <- bq_table_download(job_table)
+
+  dir.create(dirname(cache_filename), recursive = TRUE, showWarnings = FALSE)
+  write_csv(cohort, cache_filename)
+
+  cohort
+}
