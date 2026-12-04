@@ -93,21 +93,10 @@ getFirstStays = function() {
   if(!file.exists(CHARTEVENTS_FILENAME)) {
     ds <- open_dataset(paste0(Sys.getenv('DATA_DIR'), "/icu/chartevents.csv"), format = "csv")   # arrow
 
-    #orignal reading of the data
-    # chartEvents = ds |>
-    #   filter(itemid %in% itemsOfInterest$itemid) |>
-    #   filter(stay_id %in% df$stay_id) |>
-    #   select(-subject_id, -hadm_id, -caregiver_id, -storetime) |>
-    #   collect() |>
-    #   group_by(stay_id, itemid) |>
-    #   slice_min(charttime, n = 1, with_ties = FALSE) |>
-    #   ungroup()
-
-    #this is with the GCS scores as actual values
     chartEvents = ds |>
       filter(itemid %in% itemsOfInterest$itemid) |>
       filter(stay_id %in% df$stay_id) |>
-      select(stay_id, itemid, charttime, valuenum, value) |>
+      select(-subject_id, -hadm_id, -caregiver_id, -storetime) |>
       collect() |>
       group_by(stay_id, itemid) |>
       slice_min(charttime, n = 1, with_ties = FALSE) |>
