@@ -8,7 +8,7 @@ library(DescTools)
 # 0. Helper Functions ####
 #--------------------------------------------------
 
-eval_model = function(model) {
+eval_model = function(model, name) {
   summary(model)
 
   p = predict(model, type = "response")
@@ -18,20 +18,38 @@ eval_model = function(model) {
   model |> print()
   summary(p) |> print()
 
-  confusionMatrix(
+  cm = confusionMatrix(
     factor(yhat, levels = c(0, 1)),
     factor(model$y, levels = c(0, 1)),
     positive = "1",
     mode = "everything"
-  ) |> print()
+  )
+
+  print(cm)
 
   range(p) |> print()
 
   PseudoR2(model) |> print()
 
+  MODEL_PERFORMANCE_FILENAME = './tmp/model-performance.csv'
+
+  write.table(
+    cbind(
+      data.frame(
+        name = name,
+        time = format(Sys.time(), "%Y-%m-%d %H:%M:%S", tz = "America/Chicago")
+      ),
+      t(cm$overall)
+    ),
+    MODEL_PERFORMANCE_FILENAME,
+    sep       = ",",
+    append    = TRUE,
+    row.names = FALSE,
+    col.names = !file.exists(MODEL_PERFORMANCE_FILENAME)
+  )
+
   table(p > 0.5)
 }
-
 
 #--------------------------------------------------
 # 1. Load Data ####
@@ -61,7 +79,7 @@ lr_model = function(response, data) {
     family = binomial("logit")
   )
 
-  eval_model(model)
+  eval_model(model, response)
 
   model
 }

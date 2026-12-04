@@ -31,5 +31,9 @@ DATA_DIR/
 
 This is where tasks we need to do will be added.
 
+- Log model results for future reference
 - Finish models
+    - Detect constant features (features where every obseration has the same value)
+    - Look for highly correlated values (`cor` or `corplot`)
+    - Stepwise regression (`step(direction="both")`)
 - Create PPT
