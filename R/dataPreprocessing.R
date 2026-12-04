@@ -181,31 +181,7 @@ getFirstStays = function() {
     gcsScores <- chartEvents |>
     filter(itemid %in% c(220739, 223900, 223901)) |>
     mutate(
-      v = tolower(trimws(value)),
-      score = case_when(
-        # Eye opening (1-4)
-        itemid == 220739 & v == "spontaneously"             ~ 4,
-        itemid == 220739 & v == "to speech"                 ~ 3,
-        itemid == 220739 & v == "to pain"                   ~ 2,
-        itemid == 220739 & v == "none"                      ~ 1,
-
-        # Verbal response (1-5)
-        itemid == 223900 & v == "oriented"                  ~ 5,
-        itemid == 223900 & v == "confused"                  ~ 4,
-        itemid == 223900 & v == "inappropriate words"       ~ 3,
-        itemid == 223900 & v == "incomprehensible sounds"   ~ 2,
-        itemid == 223900 & v == "no response"               ~ 1,
-        itemid == 223900 & v == "no response-ett"           ~ 1,  # intubated; change to NA_real_ if you prefer
-
-        # Motor response (1-6)
-        itemid == 223901 & v == "obeys commands"            ~ 6,
-        itemid == 223901 & v == "localizes painful stimulus" ~ 5,
-        itemid == 223901 & v == "flex-withdraws"            ~ 4,
-        itemid == 223901 & v == "abnormal flexion"          ~ 3,
-        itemid == 223901 & v == "abnormal extension"        ~ 2,
-        itemid == 223901 & v == "no response"               ~ 1,
-        TRUE ~ NA_real_
-      ),
+      score = valuenum,
       component = case_when(
         itemid == 220739 ~ "gcs_eye",
         itemid == 223900 ~ "gcs_verbal",
