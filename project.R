@@ -1,4 +1,5 @@
 source('./R/utils.R')
+source('./R/dataPreprocessing.R')
 
 library(caret)
 
@@ -27,6 +28,8 @@ eval_model = function(model, data) {
 #------------------JEREMY CODE--------------------
 
 #this is creating the table based on first
+first = getFirstStays()
+
 idGenderDodDaysSurvivedSurviaGroup = subset(first, select = c(subject_id, stay_id, gender, anchor_age, dod, days_survived, survival_group))
 
 head(idGenderDodDaysSurvivedSurviaGroup)
