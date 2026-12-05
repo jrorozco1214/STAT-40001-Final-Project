@@ -32,7 +32,7 @@ model_90 = glm(
 
 model_365 = glm(
   mort_365d ~ . - mort_30d - mort_90d - subject_id - stay_id - sapsii_full,
-  data=d2,
+  data=df2,
   family=binomial('logit')
 )
 
