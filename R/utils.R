@@ -14,18 +14,9 @@ library(caret)
 library(DescTools)
 library(pROC)
 
-eval_model = function(model, name, test_data = NULL, cutoff = 0.5) {
-  summary(model) |> print()
-
-  # Evaluate on test data if given, otherwise on the training data
-  if (is.null(test_data)) {
-    p = predict(model, type = "response")
-    y = model$y
-  } else {
-    p = predict(model, newdata = test_data, type = "response")
-    y = test_data[[name]]
-  }
-
+# Evaluate any binary classifier from its predicted probabilities and the
+# true 0/1 labels. Works for glm, knn, xgboost, etc.
+eval_predictions = function(p, y, name, data_label = "test", cutoff = 0.5) {
   yhat = ifelse(p > cutoff, 1, 0)
 
   summary(p) |> print()
@@ -45,8 +36,6 @@ eval_model = function(model, name, test_data = NULL, cutoff = 0.5) {
 
   print(cm)
 
-  PseudoR2(model) |> print()
-
   MODEL_PERFORMANCE_FILENAME = './tmp/model-performance.csv'
 
   write.table(
@@ -54,9 +43,9 @@ eval_model = function(model, name, test_data = NULL, cutoff = 0.5) {
       data.frame(
         name = name,
         time = format(Sys.time(), "%Y-%m-%d %H:%M:%S", tz = "America/Chicago"),
-        data = if (is.null(test_data)) "train" else "test",
+        data = data_label,
         cutoff = cutoff,
-        AUROC  = auc_ci[2],
+        AUROC = auc_ci[2],
         AUROC_lower = auc_ci[1],
         AUROC_upper = auc_ci[3]
       ),
@@ -72,6 +61,28 @@ eval_model = function(model, name, test_data = NULL, cutoff = 0.5) {
   table(p > cutoff)
 }
 
+# glm wrapper: prints the glm-specific output, then runs the shared evaluation.
+# The outcome column is read from the model's formula, so `name` can be any label.
+eval_model = function(model, name, test_data = NULL, cutoff = 0.5) {
+  summary(model) |> print()
+  PseudoR2(model) |> print()
+
+  # Evaluate on test data if given, otherwise on the training data
+  if (is.null(test_data)) {
+    p = predict(model, type = "response")
+    y = model$y
+  } else {
+    p = predict(model, newdata = test_data, type = "response")
+    y = test_data[[all.vars(formula(model))[1]]]
+  }
+
+  eval_predictions(
+    p, y, name,
+    data_label = if (is.null(test_data)) "train" else "test",
+    cutoff = cutoff
+  )
+}
+
 # Fetch the data from BigQuery and save it as a CSV.
 #
 # Requires: install.packages(c("bigrquery", "readr"))
@@ -82,9 +93,8 @@ library(bigrquery)
 library(readr)
 
 fetch_bq_data = function(query_filename, cache_filename) {
-  if(file.exists(OUTPUT_FILE)) {
-    cohort = read_csv(OUTPUT_FILE)
-    return(cohort)
+  if (file.exists(cache_filename)) {
+    return(read_csv(cache_filename))
   }
 
   billing_project <- Sys.getenv("GCP_BILLING_PROJECT")
