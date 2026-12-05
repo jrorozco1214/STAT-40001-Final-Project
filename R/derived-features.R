@@ -50,11 +50,25 @@ preds <- setdiff(names(df), drop_cols)
 preds
 
 # complete cases so step() sees the same rows throughout
-df_cc <- na.omit(df[, c("mort_30d", "mort_90d", "mort_365d", preds)])
+df_cc <- na.omit(df[, c("mort_30d", "mort_90d", "mort_365d", preds)]) 
 
+#the mort_30d is the column
 model_30_step = fit_step("mort_30d", df_cc)
-formula(model_30_step) #this will tell you teh final model formula and the predictors that survived the slection
-model_30_step$anova #here will show the steps in which features were removed
+model_90_step  <- fit_step("mort_90d",  df_cc)
+model_365_step <- fit_step("mort_365d", df_cc)
 
+#Model evalution
+formula(model_30_step) #this will tell you teh final model formula and the predictors that survived the selection
+model_30_step$anova #here will show the steps in which predictors were removed
 eval_model(model_30_step, "Died30_step")
+
+formula(model_90_step)
+model_90_step$anova
+eval_model(model_90_step, "Died90_step")
+
+formula(model_365_step)
+model_365_step$anova
+eval_model(model_365_step, "Died365_step")
+
+#train test split
 
