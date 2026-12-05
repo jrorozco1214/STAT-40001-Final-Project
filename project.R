@@ -7,6 +7,8 @@ source('./R/dataPreprocessing.R')
 
 first = getFirstStays()
 
+head(first)
+
 
 #--------------------------------------------------
 # 2. Logistic Regression ####
