@@ -12,35 +12,38 @@ read_data = function(file, module = c("icu", "hosp")) {
 
 library(caret)
 library(DescTools)
+library(pROC)
 
 eval_model = function(model, name, test_data = NULL, cutoff = 0.5) {
   summary(model) |> print()
 
   # Evaluate on test data if given, otherwise on the training data
   if (is.null(test_data)) {
-  p = predict(model, type = "response")
+    p = predict(model, type = "response")
     y = model$y
   } else {
     p = predict(model, newdata = test_data, type = "response")
     y = test_data[[name]]
   }
 
-  yhat = ifelse(p > 0.5, 1, 0)
+  yhat = ifelse(p > cutoff, 1, 0)
 
-  model |> print()
   summary(p) |> print()
   range(p) |> print()
 
+  # AUROC with 95% CI (cutoff-free)
+  roc_obj = roc(y, p, quiet = TRUE)
+  auc_ci  = ci.auc(roc_obj)
+  cat(sprintf("AUROC: %.3f (95%% CI %.3f-%.3f)\n", auc_ci[2], auc_ci[1], auc_ci[3]))
+
   cm = confusionMatrix(
     factor(yhat, levels = c(0, 1)),
-    factor(model$y, levels = c(0, 1)),
+    factor(y, levels = c(0, 1)),
     positive = "1",
     mode = "everything"
   )
 
   print(cm)
-
-  range(p) |> print()
 
   PseudoR2(model) |> print()
 
@@ -50,7 +53,12 @@ eval_model = function(model, name, test_data = NULL, cutoff = 0.5) {
     cbind(
       data.frame(
         name = name,
-        time = format(Sys.time(), "%Y-%m-%d %H:%M:%S", tz = "America/Chicago")
+        time = format(Sys.time(), "%Y-%m-%d %H:%M:%S", tz = "America/Chicago"),
+        data = if (is.null(test_data)) "train" else "test",
+        cutoff = cutoff,
+        AUROC  = auc_ci[2],
+        AUROC_lower = auc_ci[1],
+        AUROC_upper = auc_ci[3]
       ),
       t(cm$overall)
     ),
