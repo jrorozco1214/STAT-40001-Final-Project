@@ -20,6 +20,10 @@ WITH prior AS (
 SELECT
   d.subject_id,
   d.stay_id,
+  d.admission_age,
+  
+  -- ICU type at admission (categorical; R's glm() dummy-codes it automatically)
+  icu.first_careunit,
 
   -- Outcomes: ICU length of stay in fractional days, and a prolonged-stay flag
   d.los_icu,
@@ -27,6 +31,9 @@ SELECT
 
   -- Readmission information
   pr.n_prior_icu_stays,
+
+  -- SAPS II unaltered
+  sapsii.sapsii AS sapsii_full,
 
   -- SAPS II and OASIS with their age points removed
   sapsii.sapsii - sapsii.age_score AS sapsii_no_age,
@@ -51,6 +58,7 @@ SELECT
 
 FROM `physionet-data.mimiciv_3_1_derived.icustay_detail` d
 JOIN prior pr ON d.stay_id = pr.stay_id
+LEFT JOIN `physionet-data.mimiciv_3_1_icu.icustays` icu ON d.stay_id = icu.stay_id
 LEFT JOIN `physionet-data.mimiciv_3_1_hosp.admissions` a ON d.hadm_id = a.hadm_id
 LEFT JOIN `physionet-data.mimiciv_3_1_derived.sapsii` sapsii ON d.stay_id = sapsii.stay_id
 LEFT JOIN `physionet-data.mimiciv_3_1_derived.oasis` oasis ON d.stay_id = oasis.stay_id
