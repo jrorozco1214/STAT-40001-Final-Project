@@ -44,12 +44,13 @@ eval_model(model_365, 'Died365')
 #sofa living missing overlap
 #sapsii full and sapsii no age are nearly the same variables and GCS is already included in it
 
-#stepwise regression
+#stepwise regression ###
 drop_cols <- c("mort_30d", "mort_90d", "mort_365d", "subject_id", "stay_id", "sapsii_full")
 preds <- setdiff(names(df), drop_cols)
 preds
 
 # complete cases so step() sees the same rows throughout
+# did this just in case some were missing probably was not needed but it's fine
 df_cc <- na.omit(df[, c("mort_30d", "mort_90d", "mort_365d", preds)]) 
 
 #the mort_30d is the column
@@ -57,7 +58,7 @@ model_30_step = fit_step("mort_30d", df_cc)
 model_90_step  <- fit_step("mort_90d",  df_cc)
 model_365_step <- fit_step("mort_365d", df_cc)
 
-#Model evalution
+#Model evalution ###
 formula(model_30_step) #this will tell you teh final model formula and the predictors that survived the selection
 model_30_step$anova #here will show the steps in which predictors were removed
 eval_model(model_30_step, "Died30_step")
@@ -70,5 +71,35 @@ formula(model_365_step)
 model_365_step$anova
 eval_model(model_365_step, "Died365_step")
 
-#train test split
+#train test split ###
+#stuck wtih df_cc to just incase their were missing values
+#since our model didnt really improve with teh step wise i will just do the regular evlation
+
+#30 day mortiality
+set.seed(42)
+idx   <- createDataPartition(df_cc$mort_30d, p = 0.8, list = FALSE)
+train30Days <- df_cc[idx, ]
+test30Days  <- df_cc[-idx, ]
+
+model_30_With_Split  <- glm(reformulate(preds, response = "mort_30d"),
+                 data = train30Days, family = binomial("logit"))
+
+
+#90 day mortiality
+idx   <- createDataPartition(df_cc$mort_90d, p = 0.8, list = FALSE)
+train90Days <- df_cc[idx, ]
+test90Days  <- df_cc[-idx, ]
+
+model_90_With_Split  <- glm(reformulate(preds, response = "mort_30d"),
+                 data = train90Days, family = binomial("logit"))
+
+
+#365 day mortiality
+idx   <- createDataPartition(df_cc$mort_365d, p = 0.8, list = FALSE)
+train365Days <- df_cc[idx, ]
+test365Days  <- df_cc[-idx, ]
+
+model_365 <- glm(reformulate(preds, response = "mort_365d"),
+                 data = train365Days, family = binomial("logit"))
+
 
