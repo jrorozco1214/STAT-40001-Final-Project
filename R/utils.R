@@ -202,3 +202,10 @@ find_correlated <- function(
     reduced     = X[, !(names(X) %in% drop_names), drop = FALSE]
   ))
 }
+
+#Here is the stepwise function for regression
+fit_step <- function(outcome, data) {
+  full <- glm(reformulate(preds, response = outcome),
+              data = data, family = binomial("logit"))
+  step(full, direction = "both", trace = 0)
+}

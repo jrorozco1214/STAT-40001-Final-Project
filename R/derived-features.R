@@ -5,34 +5,32 @@ library(bigrquery)
 QUERY_FILE  <- "sql/first-icu-stays.sql"
 OUTPUT_FILE <- "tmp/first-icu-stays.csv"
 
-df = fetch_bq_data("sql/first-icu-stays-all-.sql", "tmp/first-icu-stays-all.csv")
-
-df2 = fetch_bq_data(QUERY_FILE, OUTPUT_FILE)
+df = fetch_bq_data(QUERY_FILE, OUTPUT_FILE)
 
 colnames(df)
 
-colnames(df2)
+colnames(df)
 
-res = find_correlated(df)
-find_correlated(df2)
+#this is where you would do the train test split
+#eval_model 
 
 head(df)
 
 model_30 = glm(
   mort_30d ~ . - mort_90d - mort_365d - subject_id - stay_id - sapsii_full,
-  data=df2,
+  data=df,
   family=binomial('logit')
 )
 
 model_90 = glm(
   mort_90d ~ . - mort_30d - mort_365d - subject_id - stay_id - sapsii_full,
-  data=df2,
+  data=df,
   family=binomial('logit')
 )
 
 model_365 = glm(
   mort_365d ~ . - mort_30d - mort_90d - subject_id - stay_id - sapsii_full,
-  data=df2,
+  data=df,
   family=binomial('logit')
 )
 
@@ -46,26 +44,17 @@ eval_model(model_365, 'Died365')
 #sofa living missing overlap
 #sapsii full and sapsii no age are nearly the same variables and GCS is already included in it
 
-model_30_new_correlations = glm(
-  Died30 ~ sapsii_no_age + oasis_no_age + sofa_renal + sofa_cv + 
-    sofa_liver + sofa_liver_missing + anchor_age,
-  data = df,
-  family = binomial('logit')
-)
+#stepwise regression
+drop_cols <- c("mort_30d", "mort_90d", "mort_365d", "subject_id", "stay_id", "sapsii_full")
+preds <- setdiff(names(df), drop_cols)
+preds
 
-model_90_new_correlations = glm(
-  Died90~sapsii_full + oasis_no_age + anchor_age + cu_Cardiac_Vascular_Intensive_Care_Unit_CVICU +
-    `Minute Volume Alarm - High` + `Minute Volume Alarm - Low`,
-  data = df,
-  family = binomial('logit')
-)
+# complete cases so step() sees the same rows throughout
+df_cc <- na.omit(df[, c("mort_30d", "mort_90d", "mort_365d", preds)])
 
-model_365_new_correlations = glm(
-  Died90~sapsii_no_age + oasis_no_age + anchor_age + sofa_renal + sofa_cv + sofa_liver_missing + sofa_liver + `cu_Cardiac_Vascular_Intensive_Care_Unit_CVICU` +
-    `cu_Medical_Intensive_Care_Unit_MICU`,
-  data = df,
-  family = binomial('logit')
-)
+model_30_step = fit_step("mort_30d", df_cc)
+formula(model_30_step) #this will tell you teh final model formula and the predictors that survived the slection
+model_30_step$anova #here will show the steps in which features were removed
 
-eval_model(model_30_new_correlations, 'Died 30 New Correlations')
-eval_model(model_90_new_correlations, 'Died 90 New Correlations')
+eval_model(model_30_step, "Died30_step")
+
