@@ -1,11 +1,15 @@
-source('R/utils.R')
+source('R/utils2.R')
 
-QUERY_FILE  <- "sql/first-icu-stays.sql"
-OUTPUT_FILE <- "tmp/first-icu-stays.csv"
+library(bigrquery)
+
+QUERY_FILE  <- "sql/first-icu-stays-all-.sql"
+OUTPUT_FILE <- "tmp/first-icu-stays-all.csv"
 
 df = fetch_bq_data(QUERY_FILE, OUTPUT_FILE)
 
 colnames(df)
+
+head(df)
 
 model_30 = glm(
   mort_30d ~ . - mort_90d - mort_365d - subject_id - stay_id - sapsii_full,
