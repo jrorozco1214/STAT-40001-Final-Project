@@ -4,11 +4,13 @@
 --
 -- Includes:
 --   Patient demographics
---   ICU admission information
+--   ICU admission information (known at admission only)
 --   30 / 90 / 365-day mortality
 --   ICU care-unit indicators
 --   Alarm indicators
 --   GCS scores (worst in first 24h, no NAs)
+--   SAPS II and OASIS (total and without age points)
+--   SOFA components (first 24h)
 --
 -- One row per patient (first ICU stay).
 -- ============================================================
@@ -351,8 +353,8 @@ gcs_raw AS (
     GROUP BY stay_id
 ),
 
--- Step 6c: fill any missing component with the normal value
---          and keep flags showing what was imputed
+-- Step 6c: fill any missing component with the normal value.
+--          gcs_not_charted flags stays with no GCS at all.
 gcs_features AS (
     SELECT
         fs.stay_id,
@@ -362,18 +364,58 @@ gcs_features AS (
         COALESCE(g.motor_raw,  6) AS `GCS - Motor Response`,
 
         IF(g.stay_id IS NULL, 1, 0)       AS gcs_not_charted,
-        COALESCE(g.gcs_intubated, 0)      AS gcs_intubated,
-        IF(g.eye_raw    IS NULL, 1, 0)    AS gcs_eye_imputed,
-        IF(g.verbal_raw IS NULL, 1, 0)    AS gcs_verbal_imputed,
-        IF(g.motor_raw  IS NULL, 1, 0)    AS gcs_motor_imputed
+        COALESCE(g.gcs_intubated, 0)      AS gcs_intubated
 
     FROM first_stay fs
     LEFT JOIN gcs_raw g
         ON fs.stay_id = g.stay_id
+),
+
+-- ------------------------------------------------------------
+-- 7. Severity scores (MIMIC-IV derived concepts, first 24h)
+--   sapsii_full   = total SAPS II
+--   sapsii_no_age = SAPS II minus its age points
+--   oasis_no_age  = OASIS minus its age points
+--   sofa_*        = SOFA organ components, each 0-4
+--                   (NULL = not measured, treated as 0 per SOFA
+--                    convention; flags mark the two components
+--                    that are most often unmeasured)
+--   sofa_cns is left out: it is built from GCS, which is already
+--   included above.
+-- All keyed on stay_id. LEFT JOINs, so no stays are dropped.
+-- ------------------------------------------------------------
+
+severity_scores AS (
+    SELECT
+        fs.stay_id,
+
+        s.sapsii                       AS sapsii_full,
+        s.sapsii - s.age_score         AS sapsii_no_age,
+        o.oasis - o.age_score          AS oasis_no_age,
+
+        COALESCE(sf.respiration, 0)    AS sofa_resp,
+        COALESCE(sf.coagulation, 0)    AS sofa_coag,
+        COALESCE(sf.liver, 0)          AS sofa_liver,
+        COALESCE(sf.cardiovascular, 0) AS sofa_cv,
+        COALESCE(sf.renal, 0)          AS sofa_renal,
+
+        IF(sf.respiration IS NULL, 1, 0) AS sofa_resp_missing,
+        IF(sf.liver       IS NULL, 1, 0) AS sofa_liver_missing
+
+    FROM first_stay fs
+    LEFT JOIN `physionet-data.mimiciv_3_1_derived.sapsii` s
+        ON fs.stay_id = s.stay_id
+    LEFT JOIN `physionet-data.mimiciv_3_1_derived.oasis` o
+        ON fs.stay_id = o.stay_id
+    LEFT JOIN `physionet-data.mimiciv_3_1_derived.first_day_sofa` sf
+        ON fs.stay_id = sf.stay_id
 )
 
 -- ------------------------------------------------------------
--- 7. Final dataset
+-- 8. Final dataset
+--    Removed vs. earlier version: last_careunit, outtime, los
+--    (only known after the stay) and the raw dod (redundant
+--    with days_survived and Died30/90/365).
 -- ------------------------------------------------------------
 
 SELECT
@@ -383,19 +425,15 @@ SELECT
     fs.subject_id,
     fs.hadm_id,
 
-    -- ICU information
+    -- ICU information (known at admission)
     fs.first_careunit,
-    fs.last_careunit,
     fs.intime,
-    fs.outtime,
-    fs.los,
 
     FORMAT_TIMESTAMP('%H', fs.intime) AS intime_hour,
 
     -- Demographics
     d.gender,
     d.anchor_age,
-    d.dod,
 
     -- Mortality
     m.days_survived,
@@ -403,10 +441,13 @@ SELECT
     m.Died90,
     m.Died365,
 
+    -- Severity scores
+    sc.* EXCEPT(stay_id),
+
     -- Alarm features
     a.* EXCEPT(stay_id),
 
-    -- GCS components + imputation flags
+    -- GCS components + flags
     g.* EXCEPT(stay_id),
 
     -- GCS total (never NULL now)
@@ -424,6 +465,9 @@ JOIN demographics d
 
 JOIN mortality m
     ON fs.stay_id = m.stay_id
+
+LEFT JOIN severity_scores sc
+    ON fs.stay_id = sc.stay_id
 
 LEFT JOIN alarm_features a
     ON fs.stay_id = a.stay_id
