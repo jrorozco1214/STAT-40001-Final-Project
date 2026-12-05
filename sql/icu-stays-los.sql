@@ -32,13 +32,19 @@ SELECT
   sapsii.sapsii - sapsii.age_score AS sapsii_no_age,
   oasis.oasis  - oasis.age_score   AS oasis_no_age,
 
-  -- SOFA components (first 24h), each 0-4
-  sofa.respiration    AS sofa_resp,
-  sofa.coagulation    AS sofa_coag,
-  sofa.liver          AS sofa_liver,
-  sofa.cardiovascular AS sofa_cv,
-  sofa.cns            AS sofa_cns,
-  sofa.renal          AS sofa_renal,
+  -- SOFA components (first 24h), each 0-4.
+  -- A component is NULL when its inputs weren't measured; following the
+  -- SOFA convention (and how the total score is computed), treat it as 0.
+  COALESCE(sofa.respiration, 0)    AS sofa_resp,
+  COALESCE(sofa.coagulation, 0)    AS sofa_coag,
+  COALESCE(sofa.liver, 0)          AS sofa_liver,
+  COALESCE(sofa.cardiovascular, 0) AS sofa_cv,
+  COALESCE(sofa.cns, 0)            AS sofa_cns,
+  COALESCE(sofa.renal, 0)          AS sofa_renal,
+
+  -- Flags for the two components that are often unmeasured
+  CASE WHEN sofa.respiration IS NULL THEN 1 ELSE 0 END AS sofa_resp_missing,
+  CASE WHEN sofa.liver IS NULL THEN 1 ELSE 0 END AS sofa_liver_missing,
 
   -- Charlson index with its age points removed (per hospital admission)
   ch.charlson_comorbidity_index - ch.age_score AS charlson_no_age
