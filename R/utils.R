@@ -13,8 +13,8 @@ read_data = function(file, module = c("icu", "hosp")) {
 library(caret)
 library(DescTools)
 
-eval_model = function(model, name) {
-  summary(model)
+eval_model = function(model, name, test_data = NULL, cutoff = 0.5) {
+  summary(model) |> print()
 
   # Evaluate on test data if given, otherwise on the training data
   if (is.null(test_data)) {
@@ -29,6 +29,7 @@ eval_model = function(model, name) {
 
   model |> print()
   summary(p) |> print()
+  range(p) |> print()
 
   cm = confusionMatrix(
     factor(yhat, levels = c(0, 1)),
