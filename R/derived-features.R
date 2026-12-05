@@ -9,6 +9,8 @@ df = fetch_bq_data(QUERY_FILE, OUTPUT_FILE)
 
 colnames(df)
 
+res = find_correlated(df)
+
 head(df)
 
 model_30 = glm(

@@ -123,3 +123,82 @@ fetch_bq_data = function(query_filename, cache_filename, refresh = FALSE) {
 
   cohort
 }
+
+
+library(caret)
+
+find_correlated <- function(
+  df,
+  threshold = 0.70,
+  exclude   = c("stay_id", "subject_id", "hadm_id",
+                "first_careunit", "last_careunit",
+                "intime", "outtime", "intime_hour", "dod",
+                "gender", "los", "days_survived"),
+  outcomes  = c("Died30", "Died90", "Died365"),
+  plot      = FALSE,
+  top_n     = 10
+) {
+  # 1. Predictors only (numeric)
+  X <- as.data.frame(df)
+  X <- X[, !(names(X) %in% c(exclude, outcomes)), drop = FALSE]
+  X <- X[, sapply(X, is.numeric), drop = FALSE]
+
+  # 2. Alarm columns are NA when a stay had no alarm rows, so make them 0
+  alarm_cols <- grep("Alarm", names(X), value = TRUE)
+  X[alarm_cols][is.na(X[alarm_cols])] <- 0
+
+  # 3. Drop constant columns
+  X <- X[, sapply(X, function(x) sd(x, na.rm = TRUE) > 0), drop = FALSE]
+
+  # 4. Correlation matrix
+  cor_mat <- cor(X, use = "pairwise.complete.obs")
+
+  # 5. Highly correlated pairs
+  idx <- which(abs(cor_mat) > threshold & upper.tri(cor_mat), arr.ind = TRUE)
+  pairs <- data.frame(
+    var1 = rownames(cor_mat)[idx[, 1]],
+    var2 = colnames(cor_mat)[idx[, 2]],
+    r    = round(cor_mat[idx], 3)
+  )
+  pairs <- pairs[order(-abs(pairs$r)), ]
+  rownames(pairs) <- NULL
+
+  # 6. Columns caret suggests removing
+  drop_names <- colnames(cor_mat)[findCorrelation(cor_mat, cutoff = threshold)]
+
+  # 7. Correlation of each predictor with each outcome
+  outcome_cor <- lapply(
+    setNames(outcomes[outcomes %in% names(df)], outcomes[outcomes %in% names(df)]),
+    function(o) {
+      r <- sapply(X, function(x) cor(x, df[[o]], use = "pairwise.complete.obs"))
+      r[order(-abs(r))]
+    }
+  )
+
+  # 8. Print a summary
+  cat("Predictors checked:", ncol(X), "\n")
+  cat("Pairs with |r| >", threshold, ":", nrow(pairs), "\n\n")
+  if (nrow(pairs) > 0) print(pairs)
+  cat("\nSuggested columns to drop:\n")
+  print(drop_names)
+  for (o in names(outcome_cor)) {
+    cat("\nTop", top_n, "correlations with", o, "\n")
+    print(round(head(outcome_cor[[o]], top_n), 3))
+  }
+
+  # 9. Optional heatmap
+  if (plot && nrow(pairs) > 0) {
+    library(corrplot)
+    keep <- unique(c(pairs$var1, pairs$var2))
+    corrplot(cor_mat[keep, keep], method = "color", type = "upper",
+             tl.cex = 0.6, tl.col = "black")
+  }
+
+  invisible(list(
+    pairs       = pairs,
+    drop        = drop_names,
+    outcome_cor = outcome_cor,
+    cor_mat     = cor_mat,
+    reduced     = X[, !(names(X) %in% drop_names), drop = FALSE]
+  ))
+}
