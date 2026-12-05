@@ -16,7 +16,14 @@ library(DescTools)
 eval_model = function(model, name) {
   summary(model)
 
+  # Evaluate on test data if given, otherwise on the training data
+  if (is.null(test_data)) {
   p = predict(model, type = "response")
+    y = model$y
+  } else {
+    p = predict(model, newdata = test_data, type = "response")
+    y = test_data[[name]]
+  }
 
   yhat = ifelse(p > 0.5, 1, 0)
 
@@ -53,7 +60,7 @@ eval_model = function(model, name) {
     col.names = !file.exists(MODEL_PERFORMANCE_FILENAME)
   )
 
-  table(p > 0.5)
+  table(p > cutoff)
 }
 
 # Fetch the data from BigQuery and save it as a CSV.
