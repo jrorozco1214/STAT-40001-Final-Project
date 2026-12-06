@@ -13,16 +13,9 @@ df = consolidate_rare_first_careunits(df)
 set.seed(314159)
 
 # Split data (by subject) ####
-subject_ids = unique(df$subject_id)
-subject_count = length(subject_ids)
-
-train_size = round(subject_count * .7)
-test_size = subject_count - train_size
-
-train_ids = sample(subject_ids, train_size)
-
-train_data = subset(df, subject_id %in% train_ids)
-test_data = subset(df, !subject_id %in% train_ids)
+split = split_data(df,group_col = 'subject_id')
+trarin_data = split$train
+test_data = split$test
 
 # Scale feature columns ####
 num_features = c(

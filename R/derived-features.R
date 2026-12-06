@@ -23,6 +23,11 @@ head(df)
 df = consolidate_rare_first_careunits(df)
 table(df$first_careunit)
 
+# Create train/test split based on subject_id ####
+split = split_data(df, group_col = 'subject_id')
+train = split$train
+test = split$test
+
 model_30 = glm(
   mort_30d ~ . - mort_90d - mort_365d - subject_id - stay_id - sapsii_full,
   data=df,
@@ -84,10 +89,6 @@ eval_model(model_365_step, "Died365_step")
 
 
 #30 day mortiality
-set.seed(42)
-idx   <- createDataPartition(df_cc$mort_30d, p = 0.8, list = FALSE)
-train <- df_cc[idx, ]
-test  <- df_cc[-idx, ]
 
 model_30_With_Split  <- glm(reformulate(preds, response = "mort_30d"),
                             data = train, family = binomial("logit"))

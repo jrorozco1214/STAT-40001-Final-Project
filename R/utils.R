@@ -132,6 +132,29 @@ consolidate_rare_first_careunits = function(df) {
   df
 }
 
+split_data = function(df, train_fraction = 0.7, group_col = NULL, seed = 314159) {
+  set.seed(seed)
+
+  if(is.null(group_col)) {
+    train_count = round(train_fraction * nrow(df))
+    train_ids = sample(nrow(df), train_count)
+    in_train = seq_len(nrow(df)) %in% train_ids
+  } else {
+    ids = unique(df[[group_col]])
+    train_count = round(train_fraction * length(ids))
+    train_ids = sample(ids, train_count)
+    in_train = df[[group_col]] %in% train_ids
+  }
+
+  train_data = df[in_train,]
+  test_data = df[!in_train,]
+  
+  list(
+    train = train_data,
+    test = test_data
+  )
+}
+
 library(caret)
 
 find_correlated <- function(
