@@ -38,6 +38,25 @@ model_365 = glm(
   family=binomial('logit')
 )
 
+## Baseline models (SAPS II) ####
+model_30_sapsii_baseline = glm(
+  mort_30d ~ sapsii_full,
+  data=train,
+  family=binomial('logit')
+)
+
+model_90_sapsii_baseline = glm(
+  mort_90d ~ sapsii_full,
+  data=train,
+  family=binomial('logit')
+)
+
+model_365_sapsii_baseline = glm(
+  mort_365d ~ sapsii_full,
+  data=train,
+  family=binomial('logit')
+)
+
 # Evaluate the models ####
 eval_model(model_30, 'Died30')
 eval_model(model_30, 'Died30', test_data=test)
@@ -45,6 +64,11 @@ eval_model(model_90, 'Died90')
 eval_model(model_90, 'Died90', test_data=test)
 eval_model(model_365, 'Died365')
 eval_model(model_365, 'Died365', test_data=test)
+
+## Evaluate the baseline models ####
+eval_model(model_30_sapsii_baseline, 'Died30 SAPS II Baseline', test_data=test)
+eval_model(model_90_sapsii_baseline, 'Died90 SAPS II Baseline', test_data=test)
+eval_model(model_365_sapsii_baseline, 'Died365 SAPS II Baseline', test_data=test)
 
 # Stepwise regression ####
 model_30_step = step(model_30, direction="both", trace=0)
