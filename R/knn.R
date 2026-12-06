@@ -7,10 +7,7 @@ OUTPUT_FILE <- "tmp/icu-stays-los.csv"
 df = fetch_bq_data(QUERY_FILE, OUTPUT_FILE)
 
 # Group care units with fewer than 200 stays into "Other", then make the factor
-counts = table(df$first_careunit)
-rare   = names(counts[counts < 200])
-df$first_careunit[df$first_careunit %in% rare] = "Other"
-df$first_careunit = factor(df$first_careunit)
+df = consolidate_rare_first_careunits(df)
 
 # Set Seed ####
 set.seed(314159)

@@ -16,6 +16,13 @@ colnames(df)
 
 head(df)
 
+# Conslidate rare first careunits ####
+# Somestimes very rare first care units only appear in the train or test
+# splits, so we consolidate those into an 'Other' cagegory to prevent 
+# this issue.
+df = consolidate_rare_first_careunits(df)
+table(df$first_careunit)
+
 model_30 = glm(
   mort_30d ~ . - mort_90d - mort_365d - subject_id - stay_id - sapsii_full,
   data=df,
@@ -75,11 +82,6 @@ eval_model(model_365_step, "Died365_step")
 #stuck wtih df_cc to just incase their were missing values
 #since our model didnt really improve with teh step wise i will just do the regular evlation
 
-#had an error and it told me do this before doing the split
-counts <- table(df_cc$first_careunit)
-rare   <- names(counts[counts < 100])   # adjust the threshold after looking at the table
-df_cc$first_careunit[df_cc$first_careunit %in% rare] <- "Other"
-table(df_cc$first_careunit)
 
 #30 day mortiality
 set.seed(42)

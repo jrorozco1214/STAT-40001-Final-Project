@@ -124,6 +124,13 @@ fetch_bq_data = function(query_filename, cache_filename, refresh = FALSE) {
   cohort
 }
 
+consolidate_rare_first_careunits = function(df) {
+  counts <- table(df$first_careunit)
+  rare   <- names(counts[counts < 100])
+  df$first_careunit[df$first_careunit %in% rare] <- "Other"
+  df$first_careunit = factor(df$first_careunit)
+  df
+}
 
 library(caret)
 
