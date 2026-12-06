@@ -75,31 +75,37 @@ eval_model(model_365_step, "Died365_step")
 #stuck wtih df_cc to just incase their were missing values
 #since our model didnt really improve with teh step wise i will just do the regular evlation
 
+#had an error and it told me do this before doing the split
+counts <- table(df_cc$first_careunit)
+rare   <- names(counts[counts < 100])   # adjust the threshold after looking at the table
+df_cc$first_careunit[df_cc$first_careunit %in% rare] <- "Other"
+table(df_cc$first_careunit)
+
 #30 day mortiality
 set.seed(42)
 idx   <- createDataPartition(df_cc$mort_30d, p = 0.8, list = FALSE)
-train30Days <- df_cc[idx, ]
-test30Days  <- df_cc[-idx, ]
+train <- df_cc[idx, ]
+test  <- df_cc[-idx, ]
 
 model_30_With_Split  <- glm(reformulate(preds, response = "mort_30d"),
-                 data = train30Days, family = binomial("logit"))
-
-
+                            data = train, family = binomial("logit"))
 #90 day mortiality
-idx   <- createDataPartition(df_cc$mort_90d, p = 0.8, list = FALSE)
-train90Days <- df_cc[idx, ]
-test90Days  <- df_cc[-idx, ]
 
-model_90_With_Split  <- glm(reformulate(preds, response = "mort_30d"),
-                 data = train90Days, family = binomial("logit"))
+model_90_With_Split  <- glm(reformulate(preds, response = "mort_90d"),
+                            data = train, family = binomial("logit"))
 
 
 #365 day mortiality
-idx   <- createDataPartition(df_cc$mort_365d, p = 0.8, list = FALSE)
-train365Days <- df_cc[idx, ]
-test365Days  <- df_cc[-idx, ]
+model_365_With_Split <- glm(reformulate(preds, response = "mort_365d"),
+                            data = train, family = binomial("logit"))
 
-model_365 <- glm(reformulate(preds, response = "mort_365d"),
-                 data = train365Days, family = binomial("logit"))
+#evaluating the model training performance
+eval_model(model_30_With_Split,  "Died30 Training")
+eval_model(model_90_With_Split,  "Died90 Training")
+eval_model(model_365_With_Split, "Died365 Training")
 
+#evaluting the model testing performance
+eval_model(model_30_With_Split,  "Died30 Testing",  test_data = test)
+eval_model(model_90_With_Split,  "Died90 Testing",  test_data = test)
+eval_model(model_365_With_Split, "Died365 Testing", test_data = test)
 
