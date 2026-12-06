@@ -1,6 +1,5 @@
 source('R/utils.R')
 
-library(bigrquery)
 library(class)
 
 QUERY_FILE  <- "sql/first-icu-stays.sql"
