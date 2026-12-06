@@ -1,6 +1,7 @@
 source('R/utils.R')
 
 library(bigrquery)
+library(class)
 
 QUERY_FILE  <- "sql/first-icu-stays.sql"
 OUTPUT_FILE <- "tmp/first-icu-stays.csv"
@@ -92,3 +93,53 @@ eval_model(model_90_step, "Died90_step")
 eval_model(model_90_step, "Died90_step", test_data=test)
 eval_model(model_365_step, "Died365_step")
 eval_model(model_365_step, "Died365_step", test_data=test)
+
+# K-nearest neighbors ####
+num_features = c(
+  'admission_age',
+  'sapsii_no_age',
+  'oasis_no_age',
+  'sofa_resp',
+  'sofa_coag',
+  'sofa_liver',
+  'sofa_cv',
+  'sofa_cns',
+  'sofa_renal',
+  'sofa_resp_missing',
+  'sofa_liver_missing',
+  'charlson_no_age'
+)
+
+features = c(
+  num_features,
+  'first_careunit'
+)
+
+## Scale numeric features ####
+pp = preProcess(train[num_features], method = c("center", "scale"))
+train_x = predict(pp, train[num_features])
+test_x = predict(pp, test[num_features])
+
+## One-hot encode care units ####
+dv = dummyVars(~ first_careunit, data = train, fullRank = TRUE)
+train_x = cbind(train_x, predict(dv, train))
+test_x = cbind(test_x,  predict(dv, test))
+
+knn_mort = function(train_x, test_x, response, name) {
+  cl_pred = knn(
+    train=train_x,
+    test=test_x,
+    cl=train[[response]],
+    k = 51,
+    prob=TRUE
+  )
+
+  vote_share = attr(cl_pred, "prob")
+  p_knn = ifelse(cl_pred == "1", vote_share, 1 - vote_share)
+
+  eval_predictions(p_knn, test[[response]], name)
+}
+
+knn_mort(train_x, test_x, 'mort_30d', 'Died30 KNN')
+knn_mort(train_x, test_x, 'mort_90d', 'Died90 KNN')
+knn_mort(train_x, test_x, 'mort_365d', 'Died365 KNN')
