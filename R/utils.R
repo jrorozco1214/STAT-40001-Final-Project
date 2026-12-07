@@ -487,3 +487,84 @@ stackBarPlotSAPSScoresBuck = function(df) {
     las = 1
   )
 }
+
+#boxplot
+genderSAPSBoxPlot = function(df) {
+  # Separate male and female patients
+  males = subset(df, gender == "M")
+  females = subset(df, gender == "F")
+
+  # Age group labels
+  ageLabels = c(
+    "18-29", "30-39", "40-49", "50-59",
+    "60-69", "70-79", "80-89", "90+"
+  )
+
+  # Convert columns to numeric
+  males$admission_age = as.numeric(as.character(males$admission_age))
+  females$admission_age = as.numeric(as.character(females$admission_age))
+
+  males$sapsii_no_age = as.numeric(as.character(males$sapsii_no_age))
+  females$sapsii_no_age = as.numeric(as.character(females$sapsii_no_age))
+
+  # Group males by age
+  males$ageGroup = cut(
+    males$admission_age,
+    breaks = c(18, 30, 40, 50, 60, 70, 80, 90, Inf),
+    labels = ageLabels,
+    right = FALSE
+  )
+
+  # Group females by age
+  females$ageGroup = cut(
+    females$admission_age,
+    breaks = c(18, 30, 40, 50, 60, 70, 80, 90, Inf),
+    labels = ageLabels,
+    right = FALSE
+  )
+
+  # Remove missing values
+  males = subset(males, !is.na(ageGroup) & !is.na(sapsii_no_age))
+  females = subset(females, !is.na(ageGroup) & !is.na(sapsii_no_age))
+
+  # Dark mode settings
+  par(
+    bg = "#000000",
+    fg = "#FFFFFF",
+    col = "#FFFFFF",
+    col.main = "#FFFFFF",
+    col.lab = "#FFFFFF",
+    col.axis = "#FFFFFF",
+    family = "sans",
+    cex.main = 1.3,
+    mar = c(5, 5, 4, 2)
+  )
+
+  # Male boxplot
+  boxplot(
+    sapsii_no_age ~ ageGroup,
+    data = males,
+    main = "SAPS II Score Distribution by Age Group (Males)",
+    xlab = "Age Group",
+    ylab = "SAPS II Score",
+    col = rainbow(8),
+    border = "#FFFFFF",
+    outline = TRUE,
+    las = 1,
+    ylim = range(c(males$sapsii_no_age, females$sapsii_no_age), na.rm = TRUE)
+  )
+
+  # Female boxplot
+  boxplot(
+    sapsii_no_age ~ ageGroup,
+    data = females,
+    main = "SAPS II Score Distribution by Age Group (Females)",
+    xlab = "Age Group",
+    ylab = "SAPS II Score",
+    col = rainbow(8),
+    border = "#FFFFFF",
+    outline = TRUE,
+    las = 1,
+    ylim = range(c(males$sapsii_no_age, females$sapsii_no_age), na.rm = TRUE)
+  )
+}
