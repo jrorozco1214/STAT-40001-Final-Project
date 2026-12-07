@@ -270,3 +270,47 @@ dark_png = function(filename, chart_codeblock) {
   chart_codeblock
   invisible(paste0('tmp/', filename))
 }
+
+
+#pie chart
+makePieChart = function(df) {
+
+  diedCount = sum(
+  rowSums(df[, c("mort_30d", "mort_90d", "mort_365d")] == "1", na.rm = TRUE)
+)
+diedCount
+
+dim(df)
+
+survived = nrow(df) - diedCount
+survived
+
+piChartData = data.frame(
+  category = c("PT's who passed", "PT's who survived"),
+  value = c(diedCount, survived)
+)
+
+par(bg = "#151515",
+  fg = "#FFFFFF",
+  col = "#FFFFFF",
+  col.main = "#FFFFFF",
+  col.lab = "#FFFFFF",
+  col.axis = "#FFFFFF",
+  family = "sans",
+  cex.main = 1.3,
+  mar = c(2, 2, 4, 2))
+
+pie(piChartData$value, 
+  labels = paste0(
+    piChartData$category,
+    " (",
+    piChartData$value,
+    ")"
+  ),
+  radius = 1.0,
+  cex = 1.1,
+  main = "Count of PT's who passed vs survived",
+  col = c("green", "yellow"))
+
+  par(bg = "white", fg = "black", col = "black")
+}
