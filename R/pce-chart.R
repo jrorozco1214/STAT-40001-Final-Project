@@ -25,8 +25,7 @@ draw_pce_chart = function() {
   )
   plot(x, y, type = "n", axes = FALSE, xlab = "Year", ylab = "Health Care Share of PCE", main="Health Care Share of PCE, 1959-2026")
   lines(x, y, lwd = 3, col="green")
-  axis.Date(1, at = seq(as.Date("1960-01-01"), as.Date("2025-01-01"), by = "5 years"),
-            format = "%Y", lwd = 0, lwd.ticks = 1)
+      axis(1, at = seq(1930, 2025, by = 5), lwd = 0, lwd.ticks = 1)
   axis(2, lwd = 0, lwd.ticks=1)
   box(bty = "l", lwd = 1)  
   dev.off()
