@@ -16,7 +16,7 @@ set.seed(314159)
 
 # Split data (by subject) ####
 split = split_data(df,group_col = 'subject_id')
-trarin_data = split$train
+train_data = split$train
 test_data = split$test
 
 # Scale feature columns ####
