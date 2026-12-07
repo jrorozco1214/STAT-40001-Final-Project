@@ -25,6 +25,11 @@ SELECT
   -- ICU type at admission (categorical; R's glm() dummy-codes it automatically)
   icu.first_careunit,
 
+  -- Demographics (categorical; marital status and insurance are per hospital admission)
+  d.gender,
+  a.marital_status,
+  a.insurance,
+
   -- Outcomes: ICU length of stay in fractional days, and a prolonged-stay flag
   d.los_icu,
   CASE WHEN d.los_icu > 7 THEN 1 ELSE 0 END AS los_gt_7d,

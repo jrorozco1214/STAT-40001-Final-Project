@@ -132,6 +132,18 @@ consolidate_rare_first_careunits = function(df) {
   df
 }
 
+factorize_demographics_columns = function(df) {
+  df$insurance[is.na(df$insurance)] = 'Missing'
+  df$marital_status[is.na(df$marital_status)] = 'Missing'
+  df$gender[is.na(df$gender)] = 'Missing'
+
+  df$insurance = factor(df$insurance)
+  df$marital_status = factor(df$marital_status)
+  df$gender = factor(df$gender)
+
+  df
+}
+
 split_data = function(df, train_fraction = 0.7, group_col = NULL, seed = 314159) {
   set.seed(seed)
 

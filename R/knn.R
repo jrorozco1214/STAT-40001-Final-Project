@@ -6,6 +6,8 @@ OUTPUT_FILE <- "tmp/icu-stays-los.csv"
 
 df = fetch_bq_data(QUERY_FILE, OUTPUT_FILE)
 
+df = factorize_demographics_columns(df)
+
 # Group care units with fewer than 200 stays into "Other", then make the factor
 df = consolidate_rare_first_careunits(df)
 

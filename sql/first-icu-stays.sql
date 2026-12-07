@@ -17,6 +17,7 @@ first_stay AS (
     d.icu_intime,
     d.los_icu,
     d.admission_age,
+    d.gender,
     d.dod
   FROM `physionet-data.mimiciv_3_1_derived.icustay_detail` d
   JOIN earliest e
@@ -28,6 +29,11 @@ SELECT
   fs.stay_id,
   fs.admission_age,
   icu.first_careunit,
+
+  -- Demographics (categorical; marital status and insurance are per hospital admission)
+  fs.gender,
+  a.marital_status,
+  a.insurance,
 
   -- Outcomes: death within N days of ICU admission
   CASE WHEN fs.dod IS NOT NULL
@@ -70,6 +76,7 @@ LEFT JOIN `physionet-data.mimiciv_3_1_derived.oasis`          oasis  ON fs.stay_
 LEFT JOIN `physionet-data.mimiciv_3_1_derived.first_day_sofa` sofa   ON fs.stay_id = sofa.stay_id
 LEFT JOIN `physionet-data.mimiciv_3_1_derived.charlson`       ch     ON fs.hadm_id = ch.hadm_id
 LEFT JOIN `physionet-data.mimiciv_3_1_icu.icustays`           icu    ON fs.stay_id = icu.stay_id
+LEFT JOIN `physionet-data.mimiciv_3_1_hosp.admissions`        a      ON fs.hadm_id = a.hadm_id
 WHERE fs.los_icu >= 1    -- at least 24h, so day-1 scores are complete
   AND sapsii.sapsii IS NOT NULL
   AND oasis.oasis IS NOT NULL

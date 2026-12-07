@@ -6,6 +6,7 @@ QUERY_FILE  <- "sql/first-icu-stays.sql"
 OUTPUT_FILE <- "tmp/first-icu-stays.csv"
 
 df = fetch_bq_data(QUERY_FILE, OUTPUT_FILE)
+df = factorize_demographics_columns(df)
 
 # Conslidate rare first careunits ####
 # Somestimes very rare first care units only appear in the train or test
