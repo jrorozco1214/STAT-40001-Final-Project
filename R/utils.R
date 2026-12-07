@@ -277,40 +277,213 @@ makePieChart = function(df) {
 
   diedCount = sum(
   rowSums(df[, c("mort_30d", "mort_90d", "mort_365d")] == "1", na.rm = TRUE)
-)
-diedCount
+  )
+  diedCount
 
-dim(df)
+  dim(df)
 
-survived = nrow(df) - diedCount
-survived
+  survived = nrow(df) - diedCount
+  survived
 
-piChartData = data.frame(
-  category = c("PT's who passed", "PT's who survived"),
-  value = c(diedCount, survived)
-)
+  piChartData = data.frame(
+    category = c("PT's who passed", "PT's who survived"),
+    value = c(diedCount, survived)
+  )
 
-par(bg = "#151515",
-  fg = "#FFFFFF",
-  col = "#FFFFFF",
-  col.main = "#FFFFFF",
-  col.lab = "#FFFFFF",
-  col.axis = "#FFFFFF",
-  family = "sans",
-  cex.main = 1.3,
-  mar = c(2, 2, 4, 2))
+  par(
+    bg = "#000000",
+    fg = "#FFFFFF",
+    col = "#FFFFFF",
+    col.main = "#FFFFFF",
+    col.lab = "#FFFFFF",
+    col.axis = "#FFFFFF",
+    family = "sans",
+    cex.main = 1.3,
+    mar = c(2, 2, 4, 2)
+  )
 
-pie(piChartData$value, 
-  labels = paste0(
-    piChartData$category,
-    " (",
+  pie(
     piChartData$value,
-    ")"
-  ),
-  radius = 1.0,
-  cex = 1.1,
-  main = "Count of PT's who passed vs survived",
-  col = c("green", "yellow"))
+    labels = paste0(
+      piChartData$category,
+      " (",
+      piChartData$value,
+      ")"
+    ),
+    radius = 0.85,
+    cex = 1.1,
+    main = "Patient Mortality Distribution",
+    col = c("#E83E8C", "#39D353"),
+    border = "#151515",
+    lwd = 2
+  )
 
+  # Restore default settings
   par(bg = "white", fg = "black", col = "black")
+}
+
+#Stack barplot
+stackBarPlotSAPSScoresBuck = function(df) {
+
+  # Get male patients
+  males = subset(df, gender == "M")
+  females = subset(df, gender == "F")
+
+  # Age group labels
+  ageLabels = c(
+    "18-29", "30-39", "40-49", "50-59",
+    "60-69", "70-79", "80-89", "90+"
+  )
+
+  # SAPS II score categories
+  scoreLabels = c(
+    "0-9", "10-19", "20-29",
+    "30-39", "40-49", "50+"
+  )
+
+  # Convert columns to numeric
+  males$admission_age = as.numeric(as.character(males$admission_age))
+  males$sapsii_no_age = as.numeric(as.character(males$sapsii_no_age))
+
+  females$admission_age = as.numeric(as.character(females$admission_age))
+  females$sapsii_no_age = as.numeric(as.character(females$sapsii_no_age))
+
+  # Group patients by age
+  males$ageGroup = cut(
+    males$admission_age,
+    breaks = c(18, 30, 40, 50, 60, 70, 80, 90, Inf),
+    labels = ageLabels,
+    right = FALSE
+  )
+
+  females$ageGroup = cut(
+    females$admission_age,
+    breaks = c(18, 30, 40, 50, 60, 70, 80, 90, Inf),
+    labels = ageLabels,
+    right = FALSE
+  )
+
+  # Group SAPS II scores into ranges
+  males$scoreGroup = cut(
+    males$sapsii_no_age,
+    breaks = c(-Inf, 10, 20, 30, 40, 50, Inf),
+    labels = scoreLabels,
+    right = FALSE
+  )
+
+  females$scoreGroup = cut(
+    females$sapsii_no_age,
+    breaks = c(-Inf, 10, 20, 30, 40, 50, Inf),
+    labels = scoreLabels,
+    right = FALSE
+  )
+
+  # Create frequency table
+  frequencyTableMales = table(
+    factor(males$ageGroup, levels = ageLabels),
+    factor(males$scoreGroup, levels = scoreLabels)
+  )
+
+  frequencyTableFemales = table(
+    factor(females$ageGroup, levels = ageLabels),
+    factor(females$scoreGroup, levels = scoreLabels)
+  )
+
+  # Identify most frequent score range per age group
+  prominentScoresMales = apply(
+    frequencyTableMales,
+    1,
+    function(x) {
+      if (sum(x) == 0) {
+        return("No data")
+      }
+      scoreLabels[which.max(x)]
+    }
+  )
+
+  prominentScoresFemales = apply(
+    frequencyTableFemales,
+    1,
+    function(x) {
+      if (sum(x) == 0) {
+        return("No data")
+      }
+      scoreLabels[which.max(x)]
+    }
+  )
+
+  # print(data.frame(
+  #   AgeGroup = ageLabels,
+  #   MostFrequentScoreRange = prominentScores
+  # ))
+
+  # Pure black background and white text
+  par(
+    bg = "#000000",
+    fg = "#FFFFFF",
+    col = "#FFFFFF",
+    col.main = "#FFFFFF",
+    col.lab = "#FFFFFF",
+    col.axis = "#FFFFFF",
+    family = "sans",
+    cex.main = 1.3,
+    mar = c(5, 5, 4, 2)
+  )
+
+  # Create stacked bar plot
+  barPositions = barplot(
+    t(frequencyTableMales),
+    main = "SAPS II Score Distribution by Age Group (Males)",
+    xlab = "Age Group",
+    ylab = "Number of Patients",
+    names.arg = ageLabels,
+    col = c(
+      "#39D353",
+      "#00BFFF",
+      "#FFD700",
+      "#FF8C00",
+      "#E83E8C",
+      "#A970FF"
+    ),
+    border = "#000000",
+    legend.text = scoreLabels,
+    args.legend = list(
+      x = "topleft",
+      title = "SAPS II Score Range",
+      text.col = "#FFFFFF",
+      title.col = "#FFFFFF",
+      bg = "#000000",
+      box.col = "#FFFFFF",
+      cex = 0.8
+    ),
+    las = 1
+  )
+
+  barPositions = barplot(
+    t(frequencyTableFemales),
+    main = "SAPS II Score Distribution by Age Group (Females)",
+    xlab = "Age Group",
+    ylab = "Number of Patients",
+    names.arg = ageLabels,
+    col = c(
+      "#39D353",
+      "#00BFFF",
+      "#FFD700",
+      "#FF8C00",
+      "#E83E8C",
+      "#A970FF"
+    ),
+    border = "#000000",
+    legend.text = scoreLabels,
+    args.legend = list(
+      x = "topleft",
+      title = "SAPS II Score Range",
+      text.col = "#FFFFFF",
+      title.col = "#FFFFFF",
+      bg = "#000000",
+      box.col = "#FFFFFF",
+      cex = 0.8
+    ),
+    las = 1
+  )
 }
