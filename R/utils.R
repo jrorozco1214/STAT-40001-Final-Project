@@ -418,33 +418,15 @@ stackBarPlotSAPSScoresBuck = function(df) {
   # ))
 
   # Pure black background and white text
-  par(
-    bg = "#000000",
-    fg = "#FFFFFF",
-    col = "#FFFFFF",
-    col.main = "#FFFFFF",
-    col.lab = "#FFFFFF",
-    col.axis = "#FFFFFF",
-    family = "sans",
-    cex.main = 1.3,
-    mar = c(5, 5, 4, 2)
-  )
 
   # Create stacked bar plot
-  barPositions = barplot(
+  maleStackedPlot = barPositions = barplot(
     t(frequencyTableMales),
     main = "SAPS II Score Distribution by Age Group (Males)",
     xlab = "Age Group",
     ylab = "Number of Patients",
     names.arg = ageLabels,
-    col = c(
-      "#39D353",
-      "#00BFFF",
-      "#FFD700",
-      "#FF8C00",
-      "#E83E8C",
-      "#A970FF"
-    ),
+    col = rainbow(6),
     border = "#000000",
     legend.text = scoreLabels,
     args.legend = list(
@@ -459,20 +441,13 @@ stackBarPlotSAPSScoresBuck = function(df) {
     las = 1
   )
 
-  barPositions = barplot(
+  femaleStackedPlot = barPositions = barplot(
     t(frequencyTableFemales),
     main = "SAPS II Score Distribution by Age Group (Females)",
     xlab = "Age Group",
     ylab = "Number of Patients",
     names.arg = ageLabels,
-    col = c(
-      "#39D353",
-      "#00BFFF",
-      "#FFD700",
-      "#FF8C00",
-      "#E83E8C",
-      "#A970FF"
-    ),
+    col = rainbow(6),
     border = "#000000",
     legend.text = scoreLabels,
     args.legend = list(
@@ -486,6 +461,8 @@ stackBarPlotSAPSScoresBuck = function(df) {
     ),
     las = 1
   )
+  dark_png("Male Stacked Plot", maleStackedPlot)
+  dark_png("Female Stacked Plot", femaleStackedPlot)
 }
 
 #boxplot
@@ -527,44 +504,36 @@ genderSAPSBoxPlot = function(df) {
   males = subset(males, !is.na(ageGroup) & !is.na(sapsii_no_age))
   females = subset(females, !is.na(ageGroup) & !is.na(sapsii_no_age))
 
-  # Dark mode settings
-  par(
-    bg = "#000000",
-    fg = "#FFFFFF",
-    col = "#FFFFFF",
-    col.main = "#FFFFFF",
-    col.lab = "#FFFFFF",
-    col.axis = "#FFFFFF",
-    family = "sans",
-    cex.main = 1.3,
-    mar = c(5, 5, 4, 2)
-  )
+
 
   # Male boxplot
-  boxplot(
+  maleBoxPlot = boxplot(
     sapsii_no_age ~ ageGroup,
     data = males,
     main = "SAPS II Score Distribution by Age Group (Males)",
     xlab = "Age Group",
     ylab = "SAPS II Score",
     col = rainbow(8),
-    border = "#FFFFFF",
     outline = TRUE,
     las = 1,
     ylim = range(c(males$sapsii_no_age, females$sapsii_no_age), na.rm = TRUE)
   )
 
   # Female boxplot
-  boxplot(
+  femaleBoxPlot = boxplot(
     sapsii_no_age ~ ageGroup,
     data = females,
     main = "SAPS II Score Distribution by Age Group (Females)",
     xlab = "Age Group",
     ylab = "SAPS II Score",
     col = rainbow(8),
-    border = "#FFFFFF",
     outline = TRUE,
     las = 1,
     ylim = range(c(males$sapsii_no_age, females$sapsii_no_age), na.rm = TRUE)
   )
+
+  dark_png("Male Box Plot", maleBoxPlot)
+  dark_png("Female Box Plot", femaleBoxPlot)
 }
+
+#making base line regression 
