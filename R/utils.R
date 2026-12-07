@@ -251,3 +251,22 @@ fit_step <- function(outcome, data) {
               data = data, family = binomial("logit"))
   step(full, direction = "both", trace = 0)
 }
+
+dark_png = function(filename, chart_codeblock) {
+  path = file.path('tmp/', paste0(filename, '.png'))
+  png(path, width = 10, height = 6, units = "in", res = 300, type = "cairo", bg="black")
+  on.exit(dev.off())
+  par(bg = "black",        # background of the whole figure
+      col.axis = "white",  # numbers on the axes
+      col.lab  = "white",  # axis labels
+      col.main = "white",  # title
+      col.sub  = "white",  # subtitle
+      fg = "white",        # box, axis lines and tick marks
+      cex.main = 2,        # title
+      cex.lab  = 1.6,      # axis labels ("Year", y label)
+      cex.axis = 1.4,      # tick labels (years, numbers)
+      mar = c(5, 7, 4, 2) # more room on the left for larger y labels
+  )
+  chart_codeblock
+  invisible(paste0('tmp/', filename))
+}
