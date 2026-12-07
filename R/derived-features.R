@@ -143,3 +143,7 @@ knn_mort = function(train_x, test_x, response, name) {
 knn_mort(train_x, test_x, 'mort_30d', 'Died30 KNN')
 knn_mort(train_x, test_x, 'mort_90d', 'Died90 KNN')
 knn_mort(train_x, test_x, 'mort_365d', 'Died365 KNN')
+
+# draw_baseline_model_chart(train, 'mort_30d', '30-day')
+# draw_baseline_model_chart(train, 'mort_90d', '90-day')
+# draw_baseline_model_chart(train, 'mort_365d', '365-day')
