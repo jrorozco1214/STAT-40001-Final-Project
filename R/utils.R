@@ -318,52 +318,35 @@ dark_png = function(filename, chart_codeblock) {
 
 #pie chart
 makePieChart = function(df) {
-
-  diedCount = sum(
-  rowSums(df[, c("mort_30d", "mort_90d", "mort_365d")] == "1", na.rm = TRUE)
-  )
-  diedCount
-
-  dim(df)
-
-  survived = nrow(df) - diedCount
-  survived
+  diedCount = sum(df$mort_365d)
+  survivedCount = sum(!df$mort_365d)
 
   piChartData = data.frame(
-    category = c("PT's who passed", "PT's who survived"),
-    value = c(diedCount, survived)
+    category = c("Passed", "Survived"),
+    value = c(diedCount, survivedCount)
   )
 
-  par(
-    bg = "#000000",
-    fg = "#FFFFFF",
-    col = "#FFFFFF",
-    col.main = "#FFFFFF",
-    col.lab = "#FFFFFF",
-    col.axis = "#FFFFFF",
-    family = "sans",
-    cex.main = 1.3,
-    mar = c(2, 2, 4, 2)
-  )
+  pct = 100 * piChartData$value / sum(piChartData$value)
 
-  pie(
-    piChartData$value,
-    labels = paste0(
-      piChartData$category,
-      " (",
-      piChartData$value,
-      ")"
-    ),
-    radius = 0.85,
-    cex = 1.1,
-    main = "Patient Mortality Distribution",
-    col = c("#E83E8C", "#39D353"),
-    border = "#151515",
-    lwd = 2
+  dark_png(
+    'mortality-pie-chart',
+    {
+      pie(
+        piChartData$value,
+        labels = sprintf(
+          "%s (%.1f%%)",
+          piChartData$category,
+          pct
+        ),
+        radius = 0.85,
+        cex = 1.1,
+        main = "Patient Mortality Distribution",
+        col = c("#E83E8C", "#39D353"),
+        border = "#151515",
+        lwd = 2
+      )
+    }
   )
-
-  # Restore default settings
-  par(bg = "white", fg = "black", col = "black")
 }
 
 #Stack barplot
