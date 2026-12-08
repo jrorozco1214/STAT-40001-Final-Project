@@ -85,7 +85,7 @@ dark_png(
 
     plot(NA, xlim = c(0.5, nrow(or) + 0.5), ylim = ylim, log = 'y',
          axes = FALSE, xlab = '', ylab = 'Odds ratio (log scale)',
-         main = 'Odds Ratios by Prediction Window', cex.main = 1.6, cex.lab = 1.1)
+         main = 'Multiple Logistic Regression - Odds Ratios by Prediction Window', cex.main = 1.6, cex.lab = 1.1)
 
     abline(h = ticks, col = 'grey25')                       # faint gridlines
     abline(h = 1, col = 'grey70', lwd = 1.5, lty = 2)       # no-effect line
