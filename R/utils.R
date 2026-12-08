@@ -134,6 +134,7 @@ consolidate_rare_first_careunits = function(df) {
 
 factorize_demographics_columns = function(df) {
   df$insurance[is.na(df$insurance)] = 'Missing'
+  df$insurance[df$insurance == 'No charge'] = 'Other'
   df$marital_status[is.na(df$marital_status)] = 'Missing'
   df$gender[is.na(df$gender)] = 'Missing'
 
