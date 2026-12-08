@@ -4,7 +4,7 @@ source('R/utils.R')
 df = read.csv('tmp/model-performance.csv')
 
 timeframes = c(30, 90, 365)
-types = c('Logistic Regression', 'SAPSII Baseline', 'Stepwise Regression', 'K-nearest Neighbors')
+types = c('MLR', 'SLR', 'Stepwise Regression', 'KNN')
 
 df = subset(df, data == 'test')
 df$timeframe = rep(timeframes, times=4)
