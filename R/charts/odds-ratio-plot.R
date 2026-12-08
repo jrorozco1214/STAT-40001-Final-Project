@@ -61,12 +61,14 @@ pretty_label = function(x) {
   unname(out)
 }
 
-# Sort by 30-day odds ratio, largest effect at the top ####
-or = or[order(or[, 'Died30']), , drop = FALSE]
+# Sort by 30-day odds ratio, largest effect on the left ####
+or = or[order(or[, 'Died30'], decreasing = TRUE), , drop = FALSE]
 labels = pretty_label(rownames(or))
-y = seq_len(nrow(or))
+x = seq_len(nrow(or))
 
 # Write chart to file ####
+# Horizontal layout sized for a 16:9 slide: predictors along the x-axis with
+# diagonal labels, odds ratio on a log-scale y-axis.
 dark_png(
   'odds-ratio-plot',
   {
@@ -75,35 +77,43 @@ dark_png(
              "#FFE600")   # neon yellow - 365 days
     pchs = c(19, 17, 15)  # circle / triangle / square: identity isn't color-only
 
-    par(mar = c(4, 19, 3.5, 1), mgp = c(2.3, 0.6, 0), tcl = -0.3)
+    par(mar = c(10, 4.2, 3.5, 1), mgp = c(2.4, 0.6, 0), tcl = -0.3)
 
-    xlim = range(or, na.rm = TRUE) * c(0.9, 1.1)
+    ylim = range(or, na.rm = TRUE) * c(0.9, 1.1)
     ticks = c(0.5, 0.75, 1, 1.5, 2, 3, 5, 10, 15)
-    ticks = ticks[ticks >= xlim[1] & ticks <= xlim[2]]
+    ticks = ticks[ticks >= ylim[1] & ticks <= ylim[2]]
 
-    plot(NA, xlim = xlim, ylim = c(0.5, nrow(or) + 0.5), log = 'x',
-         axes = FALSE, xlab = 'Odds ratio (log scale)', ylab = '',
+    plot(NA, xlim = c(0.5, nrow(or) + 0.5), ylim = ylim, log = 'y',
+         axes = FALSE, xlab = '', ylab = 'Odds ratio (log scale)',
          main = 'Odds Ratios by Prediction Window', cex.main = 1.6, cex.lab = 1.1)
 
-    abline(v = ticks, col = 'grey25')                       # faint gridlines
-    abline(v = 1, col = 'grey70', lwd = 1.5, lty = 2)       # no-effect line
+    abline(h = ticks, col = 'grey25')                       # faint gridlines
+    abline(h = 1, col = 'grey70', lwd = 1.5, lty = 2)       # no-effect line
 
     # Thin connector showing how each effect moves across windows
-    segments(apply(or, 1, min, na.rm = TRUE), y,
-             apply(or, 1, max, na.rm = TRUE), y, col = 'grey45', lwd = 1)
+    segments(x, apply(or, 1, min, na.rm = TRUE),
+             x, apply(or, 1, max, na.rm = TRUE), col = 'grey45', lwd = 1)
 
     for (j in seq_along(models)) {
-      points(or[, j], y, col = cols[j], pch = pchs[j], cex = 1.1)
+      points(x, or[, j], col = cols[j], pch = pchs[j], cex = 1.1)
     }
 
-    axis(1, at = ticks, labels = ticks, lwd = 0, lwd.ticks = 1, cex.axis = 0.9)
-    axis(2, at = y, labels = labels, las = 1, lwd = 0, cex.axis = 0.95)
+    axis(2, at = ticks, labels = ticks, las = 1, lwd = 0, lwd.ticks = 1, cex.axis = 0.9)
+    axis(1, at = x, labels = FALSE, lwd = 0, lwd.ticks = 1)
 
-    legend('bottomright', legend = windows, col = cols, pch = pchs,
+    # Diagonal predictor labels, right-aligned so each ends at its tick.
+    # text() rather than axis(): axis() can't rotate 45 degrees and drops
+    # labels that would overlap.
+    usr = par('usr')
+    text(x, 10^(usr[3]) / 10^(0.02 * diff(usr[3:4])), labels,
+         srt = 45, adj = c(1, 1), xpd = NA, cex = 0.85, col = 'white')
+
+    legend('topright', legend = windows, col = cols, pch = pchs,
            pt.cex = 1.2, bty = 'n', text.col = 'white', cex = 0.9,
            title = 'Prediction window', title.col = 'white')
 
     mtext('Reference levels: care unit = CVICU, marital = Divorced, insurance = Medicaid, sex = female',
           side = 3, line = 0.2, cex = 0.75, col = 'grey70')
-  }
+  },
+  width = 13.33, height = 7.5
 )
