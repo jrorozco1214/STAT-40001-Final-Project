@@ -75,7 +75,7 @@ dark_png(
              "#FFE600")   # neon yellow - 365 days
     pchs = c(19, 17, 15)  # circle / triangle / square: identity isn't color-only
 
-    par(mar = c(4, 16, 3.5, 1), mgp = c(2.3, 0.6, 0), tcl = -0.3)
+    par(mar = c(4, 19, 3.5, 1), mgp = c(2.3, 0.6, 0), tcl = -0.3)
 
     xlim = range(or, na.rm = TRUE) * c(0.9, 1.1)
     ticks = c(0.5, 0.75, 1, 1.5, 2, 3, 5, 10, 15)
@@ -97,7 +97,7 @@ dark_png(
     }
 
     axis(1, at = ticks, labels = ticks, lwd = 0, lwd.ticks = 1, cex.axis = 0.9)
-    axis(2, at = y, labels = labels, las = 1, lwd = 0, cex.axis = 0.75)
+    axis(2, at = y, labels = labels, las = 1, lwd = 0, cex.axis = 0.95)
 
     legend('bottomright', legend = windows, col = cols, pch = pchs,
            pt.cex = 1.2, bty = 'n', text.col = 'white', cex = 0.9,
