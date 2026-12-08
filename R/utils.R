@@ -16,7 +16,8 @@ library(pROC)
 
 # Evaluate any binary classifier from its predicted probabilities and the
 # true 0/1 labels. Works for glm, knn, xgboost, etc.
-eval_predictions = function(p, y, name, data_label = "test", cutoff = 0.5) {
+eval_predictions = function(p, y, name, data_label = "test", cutoff = 0.5,
+                            time = format(Sys.time(), "%Y-%m-%d %H:%M:%S", tz = "America/Chicago")) {
   yhat = ifelse(p > cutoff, 1, 0)
 
   summary(p) |> print()
@@ -42,7 +43,7 @@ eval_predictions = function(p, y, name, data_label = "test", cutoff = 0.5) {
     cbind(
       data.frame(
         name = name,
-        time = format(Sys.time(), "%Y-%m-%d %H:%M:%S", tz = "America/Chicago"),
+        time = time,
         data = data_label,
         cutoff = cutoff,
         AUROC = auc_ci[2],
@@ -64,9 +65,49 @@ eval_predictions = function(p, y, name, data_label = "test", cutoff = 0.5) {
 
 # glm wrapper: prints the glm-specific output, then runs the shared evaluation.
 # The outcome column is read from the model's formula, so `name` can be any label.
+# Append one row of model coefficients to a CSV: identifying columns first,
+# then one column per predictor holding its beta. Models with different
+# predictors are merged into the same file; a predictor a model doesn't use
+# is left blank (NA) in that model's row.
+record_model_params = function(model, name, data_label, time,
+                               filename = './tmp/model-params.csv') {
+  fam = family(model)
+  new_row = cbind(
+    data.frame(
+      name     = name,
+      time     = time,
+      data     = data_label,
+      type     = sprintf("%s(%s)", fam$family, fam$link),
+      response = all.vars(formula(model))[1],
+      n_obs    = nobs(model),
+      AIC      = AIC(model),
+      check.names = FALSE
+    ),
+    as.data.frame(t(coef(model)), check.names = FALSE)
+  )
+
+  if (file.exists(filename)) {
+    existing = read.csv(filename, check.names = FALSE)
+    # Line up the columns of the old rows and the new row, filling gaps with NA
+    for (col in setdiff(names(new_row), names(existing))) existing[[col]] = NA
+    for (col in setdiff(names(existing), names(new_row))) new_row[[col]] = NA
+    out = rbind(existing, new_row[names(existing)])
+  } else {
+    out = new_row
+  }
+
+  write.csv(out, filename, row.names = FALSE, na = "")
+  invisible(new_row)
+}
+
 eval_model = function(model, name, test_data = NULL, cutoff = 0.5) {
   summary(model) |> print()
   PseudoR2(model) |> print()
+
+  time = format(Sys.time(), "%Y-%m-%d %H:%M:%S", tz = "America/Chicago")
+  data_label = if (is.null(test_data)) "train" else "test"
+
+  record_model_params(model, name, data_label, time)
 
   # Evaluate on test data if given, otherwise on the training data
   if (is.null(test_data)) {
@@ -79,8 +120,9 @@ eval_model = function(model, name, test_data = NULL, cutoff = 0.5) {
 
   eval_predictions(
     p, y, name,
-    data_label = if (is.null(test_data)) "train" else "test",
-    cutoff = cutoff
+    data_label = data_label,
+    cutoff = cutoff,
+    time = time
   )
 }
 
