@@ -296,9 +296,9 @@ fit_step <- function(outcome, data) {
   step(full, direction = "both", trace = 0)
 }
 
-dark_png = function(filename, chart_codeblock) {
+dark_png = function(filename, chart_codeblock, width = 10, height = 6) {
   path = file.path('tmp/', paste0(filename, '.png'))
-  png(path, width = 10, height = 6, units = "in", res = 300, type = "cairo", bg="black")
+  png(path, width = width, height = height, units = "in", res = 300, type = "cairo", bg="black")
   on.exit(dev.off())
   par(bg = "black",        # background of the whole figure
       col.axis = "white",  # numbers on the axes
