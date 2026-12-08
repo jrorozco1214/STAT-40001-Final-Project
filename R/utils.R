@@ -444,52 +444,35 @@ stackBarPlotSAPSScoresBuck = function(df) {
   #   MostFrequentScoreRange = prominentScores
   # ))
 
-  # Pure black background and white text
+  # Create stacked bar plots (drawn inside dark_png so they land in the PNG)
+  stackedPlot = function(freqTable, sexLabel) {
+    # Wider left margin; y label pushed out past the horizontal tick labels
+    par(mar = c(5, 9, 4, 2))
+    barplot(
+      t(freqTable),
+      main = paste0("SAPS II Score Distribution by Age Group (", sexLabel, ")"),
+      xlab = "Age Group",
+      ylab = "",
+      names.arg = ageLabels,
+      col = rainbow(6),
+      border = "#000000",
+      legend.text = scoreLabels,
+      args.legend = list(
+        x = "topleft",
+        title = "SAPS II Score Range",
+        text.col = "#FFFFFF",
+        title.col = "#FFFFFF",
+        bg = "#000000",
+        box.col = "#FFFFFF",
+        cex = 0.8
+      ),
+      las = 1
+    )
+    title(ylab = "Number of Patients", line = 6.5)
+  }
 
-  # Create stacked bar plot
-  maleStackedPlot = barPositions = barplot(
-    t(frequencyTableMales),
-    main = "SAPS II Score Distribution by Age Group (Males)",
-    xlab = "Age Group",
-    ylab = "Number of Patients",
-    names.arg = ageLabels,
-    col = rainbow(6),
-    border = "#000000",
-    legend.text = scoreLabels,
-    args.legend = list(
-      x = "topleft",
-      title = "SAPS II Score Range",
-      text.col = "#FFFFFF",
-      title.col = "#FFFFFF",
-      bg = "#000000",
-      box.col = "#FFFFFF",
-      cex = 0.8
-    ),
-    las = 1
-  )
-
-  femaleStackedPlot = barPositions = barplot(
-    t(frequencyTableFemales),
-    main = "SAPS II Score Distribution by Age Group (Females)",
-    xlab = "Age Group",
-    ylab = "Number of Patients",
-    names.arg = ageLabels,
-    col = rainbow(6),
-    border = "#000000",
-    legend.text = scoreLabels,
-    args.legend = list(
-      x = "topleft",
-      title = "SAPS II Score Range",
-      text.col = "#FFFFFF",
-      title.col = "#FFFFFF",
-      bg = "#000000",
-      box.col = "#FFFFFF",
-      cex = 0.8
-    ),
-    las = 1
-  )
-  dark_png("Male Stacked Plot", maleStackedPlot)
-  dark_png("Female Stacked Plot", femaleStackedPlot)
+  dark_png("Male Stacked Plot",   stackedPlot(frequencyTableMales,   "Males"))
+  dark_png("Female Stacked Plot", stackedPlot(frequencyTableFemales, "Females"))
 }
 
 #boxplot
@@ -533,34 +516,25 @@ genderSAPSBoxPlot = function(df) {
 
 
 
-  # Male boxplot
-  maleBoxPlot = boxplot(
-    sapsii_no_age ~ ageGroup,
-    data = males,
-    main = "SAPS II Score Distribution by Age Group (Males)",
-    xlab = "Age Group",
-    ylab = "SAPS II Score",
-    col = rainbow(8),
-    outline = TRUE,
-    las = 1,
-    ylim = range(c(males$sapsii_no_age, females$sapsii_no_age), na.rm = TRUE)
-  )
+  # Boxplots (drawn inside dark_png so they land in the PNG)
+  sharedYlim = range(c(males$sapsii_no_age, females$sapsii_no_age), na.rm = TRUE)
 
-  # Female boxplot
-  femaleBoxPlot = boxplot(
-    sapsii_no_age ~ ageGroup,
-    data = females,
-    main = "SAPS II Score Distribution by Age Group (Females)",
-    xlab = "Age Group",
-    ylab = "SAPS II Score",
-    col = rainbow(8),
-    outline = TRUE,
-    las = 1,
-    ylim = range(c(males$sapsii_no_age, females$sapsii_no_age), na.rm = TRUE)
-  )
+  sapsBoxPlot = function(data, sexLabel) {
+    boxplot(
+      sapsii_no_age ~ ageGroup,
+      data = data,
+      main = paste0("SAPS II Score Distribution by Age Group (", sexLabel, ")"),
+      xlab = "Age Group",
+      ylab = "SAPS II Score",
+      col = rainbow(8),
+      outline = TRUE,
+      las = 1,
+      ylim = sharedYlim
+    )
+  }
 
-  dark_png("Male Box Plot", maleBoxPlot)
-  dark_png("Female Box Plot", femaleBoxPlot)
+  dark_png("Male Box Plot",   sapsBoxPlot(males,   "Males"))
+  dark_png("Female Box Plot", sapsBoxPlot(females, "Females"))
 }
 
 #making base line regression 
