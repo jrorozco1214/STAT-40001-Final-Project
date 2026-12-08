@@ -16,7 +16,7 @@ draw_pce_chart = function() {
   dark_png(
     'pce-chart',
     {
-      plot(x, y, type = "n", axes = FALSE, xlab = "Year", ylab = "Health Care Share of PCE", main="Health Care Share of PCE, 1959-2026")
+      plot(x, y, type = "n", axes = FALSE, xlab = "Year", ylab = "Health Care Share of PCE", main="Health Care Share of PCE, 1929-2026")
       lines(x, y, lwd = 3, col="green")
       axis(1, at = seq(1930, 2025, by = 5), lwd = 0, lwd.ticks = 1)
       axis(2, lwd = 0, lwd.ticks=1)
