@@ -31,7 +31,7 @@ dark_png(
     barplot(
       mr,
       main="N-day Mortality Rates",
-      xlab="Days (not mutually excusive)",
+      xlab="Days (not mutually exclusive)",
       ylab="Mortality Rate (%)",
       names=colnames(mr),
       col=c("red", "blue"),
