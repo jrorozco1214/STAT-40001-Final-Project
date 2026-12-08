@@ -49,7 +49,8 @@ eval_predictions = function(p, y, name, data_label = "test", cutoff = 0.5) {
         AUROC_lower = auc_ci[1],
         AUROC_upper = auc_ci[3]
       ),
-      t(cm$overall)
+      t(cm$overall),
+      t(cm$byClass)   # Sensitivity, Specificity, etc.
     ),
     MODEL_PERFORMANCE_FILENAME,
     sep       = ",",
